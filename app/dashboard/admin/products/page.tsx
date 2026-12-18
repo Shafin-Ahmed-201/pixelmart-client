@@ -1,0 +1,151 @@
+"use client";
+
+// Products — moderate: approve / reject (reason required) / feature / delete.
+import { useEffect, useState } from "react";
+import { ErrorBox } from "@/components/status";
+import { StatusBadge, TableWrap, Td, Th, Pager } from "@/components/table-parts";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { apiGet, apiPatch, apiDelete } from "@/lib/api";
+import type { Product } from "@/lib/types";
+
+export default function AdminProductsPage() {
+  const [products, setProducts] = useState<Product[]>([]);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [error, setError] = useState("");
+  const [reload, setReload] = useState(0);
+  const [statusFilter, setStatusFilter] = useState("");
+  const [reasons, setReasons] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    let alive = true;
+    setError("");
+    const q = new URLSearchParams({ page: String(page), limit: "10" });
+    if (statusFilter) q.set("status", statusFilter);
+    // Admin endpoint returns every status (public /api/products is approved-only).
+    apiGet<{ products: Product[]; totalPages: number }>(`/api/products/admin?${q}`)
+      .then((d) => {
+        if (!alive) return;
+        setProducts(d.products);
+        setTotalPages(d.totalPages);
+      })
+      .catch((e) => alive && setError((e as Error).message));
+    return () => {
+      alive = false;
+    };
+  }, [page, reload, statusFilter]);
+
+  async function decide(id: string, status: "approved" | "rejected") {
+    try {
+      await apiPatch(`/api/products/${id}`, {
+        status,
+        rejectionReason: status === "rejected" ? reasons[id] || "" : "",
+      });
+      setReload((r) => r + 1);
+    } catch (e) {
+      alert((e as Error).message); // "A rejection reason is required"
+    }
+  }
+
+  async function toggleFeatured(p: Product) {
+    try {
+      await apiPatch(`/api/products/${p.id}`, { featured: !p.featured });
+      setReload((r) => r + 1);
+    } catch (e) {
+      alert((e as Error).message);
+    }
+  }
+
+  async function remove(id: string) {
+    if (!confirm("Delete this product?")) return;
+    try {
+      await apiDelete(`/api/products/${id}`);
+      setReload((r) => r + 1);
+    } catch (e) {
+      alert((e as Error).message);
+    }
+  }
+
+  if (error) return <ErrorBox message={error} onRetry={() => setReload((r) => r + 1)} />;
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold">Products</h1>
+        <select
+          aria-label="Filter by status"
+          value={statusFilter}
+          onChange={(e) => {
+            setPage(1);
+            setStatusFilter(e.target.value);
+          }}
+          className="h-9 rounded-md border bg-background px-3 text-sm"
+        >
+          <option value="">All statuses</option>
+          <option value="pending">Pending</option>
+          <option value="approved">Approved</option>
+          <option value="rejected">Rejected</option>
+          <option value="suspended">Suspended</option>
+        </select>
+      </div>
+
+      {products.length === 0 ? (
+        <p className="text-muted-foreground">No products found.</p>
+      ) : (
+        <>
+          <TableWrap>
+            <thead className="bg-muted/50">
+              <tr><Th>Product</Th><Th>Price</Th><Th>Sales</Th><Th>Status</Th><Th>Actions</Th></tr>
+            </thead>
+            <tbody>
+              {products.map((p) => (
+                <tr key={p.id} className="border-t">
+                  <Td>
+                    <span className="font-medium">{p.name}</span>
+                    <span className="block text-xs text-muted-foreground">{p.category} · {p.fileType}</span>
+                    {p.status === "rejected" && p.rejectionReason && (
+                      <span className="mt-1 block text-xs text-destructive">Reason: {p.rejectionReason}</span>
+                    )}
+                  </Td>
+                  <Td>${p.price.toFixed(2)}</Td>
+                  <Td>{p.totalSales}</Td>
+                  <Td><StatusBadge status={p.status} /></Td>
+                  <Td>
+                    <div className="space-y-2">
+                      <div className="flex flex-wrap gap-2">
+                        {p.status !== "approved" && (
+                          <Button size="sm" onClick={() => decide(p.id, "approved")}>Approve</Button>
+                        )}
+                        {p.status !== "rejected" && (
+                          <Button size="sm" variant="destructive" onClick={() => decide(p.id, "rejected")}>
+                            Reject
+                          </Button>
+                        )}
+                        <Button size="sm" variant="outline" onClick={() => toggleFeatured(p)}>
+                          {p.featured ? "Unfeature" : "Feature"}
+                        </Button>
+                        <Button size="sm" variant="outline" onClick={() => remove(p.id)}>
+                          Delete
+                        </Button>
+                      </div>
+                      {p.status !== "rejected" && (
+                        <Input
+                          placeholder="Rejection reason (required to reject)"
+                          value={reasons[p.id] || ""}
+                          onChange={(e) => setReasons((r) => ({ ...r, [p.id]: e.target.value }))}
+                          className="h-8"
+                        />
+                      )}
+                    </div>
+                  </Td>
+                </tr>
+              ))}
+            </tbody>
+          </TableWrap>
+          <Pager page={page} totalPages={totalPages} onChange={setPage} />
+        </>
+      )}
+    </div>
+  );
+}
