@@ -1,0 +1,95 @@
+"use client";
+
+// ProfileForm — shared by the buyer and seller profile pages.
+// Safe fields only; role/status can never be changed here (server also blocks it).
+import { useEffect, useState } from "react";
+import { authClient } from "@/lib/auth-client";
+import { Loading, ErrorBox } from "@/components/status";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { apiGet, apiPatch } from "@/lib/api";
+
+export interface Me {
+  id: string;
+  name: string;
+  email: string;
+  image: string;
+  bio: string;
+  role: string;
+  status: string;
+}
+
+export default function ProfileForm() {
+  const [me, setMe] = useState<Me | null>(null);
+  const [error, setError] = useState("");
+  const [saved, setSaved] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    apiGet<{ user: Me }>("/api/users/me")
+      .then((d) => alive && setMe(d.user))
+      .catch((e) => alive && setError((e as Error).message));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    if (!me) return;
+    setBusy(true);
+    setSaved(false);
+    setError("");
+    try {
+      const res = await apiPatch<{ user: Me }>("/api/users/me", {
+        name: me.name,
+        image: me.image,
+        bio: me.bio,
+      });
+      setMe(res.user);
+      setSaved(true);
+      void authClient.getSession(); // refresh the cached session so the navbar shows the new name
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!me && !error) return <Loading label="Loading profile…" />;
+  if (!me) return <ErrorBox message={error} />;
+
+  return (
+    <div className="max-w-lg space-y-4">
+      <h1 className="text-2xl font-bold">My profile</h1>
+      <p className="text-sm text-muted-foreground">
+        Signed in as <strong>{me.email}</strong> · role: <strong>{me.role}</strong> · status: <strong>{me.status}</strong>
+      </p>
+
+      <form onSubmit={save} className="space-y-4 rounded-xl border bg-card p-5">
+        <div className="space-y-2">
+          <Label htmlFor="name">Name</Label>
+          <Input id="name" value={me.name} onChange={(e) => setMe({ ...me, name: e.target.value })} required />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="image">Profile photo URL</Label>
+          <Input id="image" value={me.image || ""} onChange={(e) => setMe({ ...me, image: e.target.value })} />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="bio">Bio</Label>
+          <Textarea id="bio" rows={3} value={me.bio || ""} onChange={(e) => setMe({ ...me, bio: e.target.value })} />
+        </div>
+
+        {error && <p className="text-sm text-destructive">{error}</p>}
+        {saved && <p className="text-sm text-green-600">Profile saved.</p>}
+
+        <Button type="submit" disabled={busy}>
+          {busy ? "Saving…" : "Save changes"}
+        </Button>
+      </form>
+    </div>
+  );
+}
