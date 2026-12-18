@@ -2,11 +2,12 @@
 
 // Reviews — admin moderation; removing someone else's review requires a reason.
 import { useEffect, useState } from "react";
+import toast from "react-hot-toast";
 import { ErrorBox } from "@/components/status";
 import { TableWrap, Td, Th, Pager } from "@/components/table-parts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { apiGet, apiDelete } from "@/lib/api";
+import { apiGet, apiDelete, errorMessage } from "@/lib/api";
 
 interface AdminReview {
   id: string;
@@ -44,15 +45,15 @@ export default function AdminReviewsPage() {
   async function remove(id: string) {
     const reason = reasons[id]?.trim();
     if (!reason) {
-      alert("A moderation reason is required to remove a review.");
-      return;
+      return toast.error("A moderation reason is required to remove a review");
     }
     if (!confirm("Remove this review?")) return;
     try {
       await apiDelete(`/api/reviews/${id}`, { reason });
+      toast.success("Review removed");
       setReload((r) => r + 1);
     } catch (e) {
-      alert((e as Error).message);
+      toast.error(errorMessage(e));
     }
   }
 

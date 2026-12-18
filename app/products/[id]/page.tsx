@@ -5,9 +5,10 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { motion } from "framer-motion";
+import toast from "react-hot-toast";
 import { Heart, Star, ShoppingCart, Zap, ShieldCheck, ArrowLeft } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
-import { apiGet, apiPost, apiDelete } from "@/lib/api";
+import { apiGet, apiPost, apiDelete, errorMessage } from "@/lib/api";
 import { Loading, ErrorBox } from "@/components/status";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -95,31 +96,44 @@ export default function ProductDetailsPage() {
   }
 
   async function toggleWishlist() {
-    if (!user) return requireLogin(`/products/${id}`);
+    if (!user) {
+      toast.error("Please log in to save products");
+      return requireLogin(`/products/${id}`);
+    }
     try {
       if (saved) {
         await apiDelete(`/api/users/me/wishlist/${id}`);
         setSaved(false);
+        toast.success("Removed from wishlist");
       } else {
         await apiPost(`/api/users/me/wishlist/${id}`);
         setSaved(true);
+        toast.success("Added to wishlist");
       }
-    } catch (e) {
-      alert((e as Error).message);
+    } catch (err) {
+      toast.error(errorMessage(err));
     }
   }
 
   function addToCart() {
-    if (!user) return requireLogin(`/products/${id}`);
+    if (!user) {
+      toast.error("Please log in to buy this product");
+      return requireLogin(`/products/${id}`);
+    }
     const cart = JSON.parse(localStorage.getItem("cart") || "[]") as string[];
     if (!cart.includes(id)) cart.push(id);
     localStorage.setItem("cart", JSON.stringify(cart));
+    toast.success("Added to cart");
     router.push("/checkout");
   }
 
   function buyNow() {
-    if (!user) return requireLogin(`/products/${id}`);
+    if (!user) {
+      toast.error("Please log in to buy this product");
+      return requireLogin(`/products/${id}`);
+    }
     localStorage.setItem("cart", JSON.stringify([id]));
+    toast.success("Taking you to checkout…");
     router.push("/checkout");
   }
 
@@ -130,9 +144,11 @@ export default function ProductDetailsPage() {
     try {
       await apiPost("/api/reviews", { productId: id, rating, comment });
       setComment("");
+      toast.success("Review submitted — thanks!");
       setReload((r) => r + 1);
     } catch (err) {
       setReviewError((err as Error).message);
+      toast.error(errorMessage(err));
     } finally {
       setSubmitting(false);
     }
@@ -144,9 +160,10 @@ export default function ProductDetailsPage() {
     try {
       await apiDelete(`/api/reviews/${myReview.id}`);
       setMyReview(null);
+      toast.success("Review deleted");
       setReload((r) => r + 1);
     } catch (err) {
-      alert((err as Error).message);
+      toast.error(errorMessage(err));
     }
   }
 

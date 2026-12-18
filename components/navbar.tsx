@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
+import toast from "react-hot-toast";
 import { authClient } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
 import LinkButton from "@/components/ui/link-button";
@@ -29,6 +30,7 @@ export default function Navbar() {
 
   async function handleLogout() {
     await authClient.signOut();
+    toast.success("Logged out — see you soon!");
     router.push("/");
     router.refresh();
   }

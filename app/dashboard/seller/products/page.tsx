@@ -2,11 +2,12 @@
 
 // My products — status, rejection reasons, delete.
 import { useEffect, useState } from "react";
+import toast from "react-hot-toast";
 import { ErrorBox } from "@/components/status";
 import { StatusBadge, TableWrap, Td, Th, Pager } from "@/components/table-parts";
 import { Button } from "@/components/ui/button";
 import LinkButton from "@/components/ui/link-button";
-import { apiGet, apiDelete } from "@/lib/api";
+import { apiGet, apiDelete, errorMessage } from "@/lib/api";
 import type { Product } from "@/lib/types";
 
 export default function SellerProductsPage() {
@@ -35,9 +36,10 @@ export default function SellerProductsPage() {
     if (!confirm("Delete this product?")) return;
     try {
       await apiDelete(`/api/products/${id}`);
+      toast.success("Product deleted");
       setReload((r) => r + 1);
     } catch (e) {
-      alert((e as Error).message);
+      toast.error(errorMessage(e));
     }
   }
 

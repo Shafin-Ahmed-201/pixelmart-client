@@ -2,12 +2,13 @@
 
 // Coupons — admin CRUD (stored embedded in the settings document on the server).
 import { useEffect, useState } from "react";
+import toast from "react-hot-toast";
 import { Loading, ErrorBox } from "@/components/status";
 import { TableWrap, Td, Th, StatusBadge } from "@/components/table-parts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { apiGet, apiPost, apiPatch, apiDelete } from "@/lib/api";
+import { apiGet, apiPost, apiPatch, apiDelete, errorMessage } from "@/lib/api";
 import type { Coupon } from "@/lib/types";
 
 const emptyForm = {
@@ -53,9 +54,11 @@ export default function AdminCouponsPage() {
       });
       setForm(emptyForm);
       setMessage("Coupon created.");
+      toast.success(`Coupon ${form.code} created`);
       await load();
     } catch (err) {
       setError((err as Error).message);
+      toast.error(errorMessage(err));
     } finally {
       setBusy(false);
     }
@@ -64,9 +67,10 @@ export default function AdminCouponsPage() {
   async function toggle(c: Coupon) {
     try {
       await apiPatch(`/api/coupons/${c.code}`, { isActive: !c.isActive });
+      toast.success(c.isActive ? `Coupon ${c.code} disabled` : `Coupon ${c.code} enabled`);
       await load();
     } catch (err) {
-      alert((err as Error).message);
+      toast.error(errorMessage(err));
     }
   }
 
@@ -74,9 +78,10 @@ export default function AdminCouponsPage() {
     if (!confirm(`Delete coupon ${code}?`)) return;
     try {
       await apiDelete(`/api/coupons/${code}`);
+      toast.success(`Coupon ${code} deleted`);
       await load();
     } catch (err) {
-      alert((err as Error).message);
+      toast.error(errorMessage(err));
     }
   }
 

@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import toast from "react-hot-toast";
 import { authClient } from "@/lib/auth-client";
 import { Loading } from "@/components/status";
 import { StatusBadge } from "@/components/table-parts";
@@ -11,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { apiGet, apiPost } from "@/lib/api";
+import { apiGet, apiPost, errorMessage } from "@/lib/api";
 
 interface Application {
   id: string;
@@ -60,8 +61,10 @@ export default function BecomeASellerPage() {
       const res = await apiPost<{ application: Application }>("/api/seller-applications", form);
       setApplication(res.application);
       setDone(true);
+      toast.success("Application submitted — we'll review it soon!");
     } catch (err) {
       setError((err as Error).message);
+      toast.error(errorMessage(err));
     } finally {
       setBusy(false);
     }

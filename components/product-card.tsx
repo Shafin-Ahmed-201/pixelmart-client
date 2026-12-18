@@ -5,9 +5,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { motion } from "framer-motion";
+import toast from "react-hot-toast";
 import { Heart, Star } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
-import { apiPost, apiDelete } from "@/lib/api";
+import { apiPost, apiDelete, errorMessage } from "@/lib/api";
 import type { Product } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -42,13 +43,15 @@ export default function ProductCard({ product, inWishlist = false, onWishlistCha
         await apiDelete(`/api/users/me/wishlist/${product.id}`);
         setSaved(false);
         onWishlistChange?.(product.id, false);
+        toast.success("Removed from wishlist");
       } else {
         await apiPost(`/api/users/me/wishlist/${product.id}`);
         setSaved(true);
         onWishlistChange?.(product.id, true);
+        toast.success("Added to wishlist");
       }
     } catch (err) {
-      alert((err as Error).message);
+      toast.error(errorMessage(err));
     } finally {
       setBusy(false);
     }

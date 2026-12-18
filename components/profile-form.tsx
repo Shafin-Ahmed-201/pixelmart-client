@@ -3,13 +3,14 @@
 // ProfileForm — shared by the buyer and seller profile pages.
 // Safe fields only; role/status can never be changed here (server also blocks it).
 import { useEffect, useState } from "react";
+import toast from "react-hot-toast";
 import { authClient } from "@/lib/auth-client";
 import { Loading, ErrorBox } from "@/components/status";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { apiGet, apiPatch } from "@/lib/api";
+import { apiGet, apiPatch, errorMessage } from "@/lib/api";
 
 export interface Me {
   id: string;
@@ -51,9 +52,11 @@ export default function ProfileForm() {
       });
       setMe(res.user);
       setSaved(true);
+      toast.success("Profile saved!");
       void authClient.getSession(); // refresh the cached session so the navbar shows the new name
     } catch (err) {
       setError((err as Error).message);
+      toast.error(errorMessage(err));
     } finally {
       setBusy(false);
     }

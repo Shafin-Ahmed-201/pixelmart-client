@@ -2,10 +2,11 @@
 
 // Users — admin can change role/status or delete (server protects the last admin).
 import { useEffect, useState } from "react";
+import toast from "react-hot-toast";
 import { ErrorBox } from "@/components/status";
 import { StatusBadge, TableWrap, Td, Th, Pager } from "@/components/table-parts";
 import { Button } from "@/components/ui/button";
-import { apiGet, apiPatch, apiDelete } from "@/lib/api";
+import { apiGet, apiPatch, apiDelete, errorMessage } from "@/lib/api";
 
 interface UserRow {
   id: string;
@@ -41,9 +42,12 @@ export default function AdminUsersPage() {
   async function patch(id: string, body: { role?: string; status?: string }) {
     try {
       await apiPatch(`/api/users/${id}`, body);
+      toast.success(
+        body.role ? `Role changed to ${body.role}` : body.status === "blocked" ? "User blocked" : "User unblocked"
+      );
       setReload((r) => r + 1);
     } catch (e) {
-      alert((e as Error).message); // e.g. "Cannot demote the last active admin"
+      toast.error(errorMessage(e)); // e.g. "Cannot demote the last active admin"
     }
   }
 
@@ -51,9 +55,10 @@ export default function AdminUsersPage() {
     if (!confirm("Delete this user permanently?")) return;
     try {
       await apiDelete(`/api/users/${id}`);
+      toast.success("User deleted");
       setReload((r) => r + 1);
     } catch (e) {
-      alert((e as Error).message);
+      toast.error(errorMessage(e));
     }
   }
 

@@ -22,9 +22,15 @@ export async function api<T = unknown>(path: string, options: ApiOptions = {}): 
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error((data as { message?: string }).message || `Request failed (${res.status})`);
+    throw new Error((data as { message?: string }).message || "Something went wrong");
   }
   return data as T;
+}
+
+// One place to turn any caught error into a toast-friendly message:
+// the backend message when available, otherwise a simple fallback.
+export function errorMessage(err: unknown): string {
+  return err instanceof Error && err.message ? err.message : "Something went wrong";
 }
 
 export const apiGet = <T>(path: string) => api<T>(path);

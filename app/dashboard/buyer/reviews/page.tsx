@@ -2,10 +2,11 @@
 
 // My reviews — edit or delete your own reviews.
 import { useEffect, useState } from "react";
+import toast from "react-hot-toast";
 import { ErrorBox } from "@/components/status";
 import { TableWrap, Td, Th, Pager } from "@/components/table-parts";
 import { Button } from "@/components/ui/button";
-import { apiGet, apiDelete } from "@/lib/api";
+import { apiGet, apiDelete, errorMessage } from "@/lib/api";
 
 interface MyReview {
   id: string;
@@ -42,9 +43,10 @@ export default function BuyerReviewsPage() {
     if (!confirm("Delete this review?")) return;
     try {
       await apiDelete(`/api/reviews/${id}`);
+      toast.success("Review deleted");
       setReload((r) => r + 1);
     } catch (e) {
-      alert((e as Error).message);
+      toast.error(errorMessage(e));
     }
   }
 

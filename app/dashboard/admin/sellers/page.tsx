@@ -2,11 +2,12 @@
 
 // Sellers — review seller applications: approve (auto role seller) or reject with a reason.
 import { useEffect, useState } from "react";
+import toast from "react-hot-toast";
 import { ErrorBox } from "@/components/status";
 import { StatusBadge, TableWrap, Td, Th, Pager } from "@/components/table-parts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { apiGet, apiPatch } from "@/lib/api";
+import { apiGet, apiPatch, errorMessage } from "@/lib/api";
 
 interface Application {
   id: string;
@@ -46,14 +47,18 @@ export default function AdminSellersPage() {
   }, [page, reload]);
 
   async function decide(id: string, status: "approved" | "rejected") {
+    if (status === "rejected" && !reasons[id]?.trim()) {
+      return toast.error("A rejection reason is required");
+    }
     try {
       await apiPatch(`/api/seller-applications/${id}`, {
         status,
         rejectionReason: status === "rejected" ? reasons[id] || "" : "",
       });
+      toast.success(status === "approved" ? "Seller approved — role updated to seller" : "Application rejected");
       setReload((r) => r + 1);
     } catch (e) {
-      alert((e as Error).message); // "A rejection reason is required"
+      toast.error(errorMessage(e)); // e.g. "A rejection reason is required"
     }
   }
 

@@ -3,11 +3,12 @@
 // Add product — starts as `pending` until an admin approves it.
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import toast from "react-hot-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { apiPost } from "@/lib/api";
+import { apiPost, errorMessage } from "@/lib/api";
 
 const categories = ["Templates", "Icons", "Ebooks", "Presets", "Graphics", "Audio", "Software", "Courses"];
 const fileTypes = ["PDF", "PNG", "SVG", "PSD", "ZIP", "MP3", "MP4", "EPUB"];
@@ -51,9 +52,11 @@ export default function AddProductPage() {
         fileKey: form.fileKey, // storage identifier only — files stay private
         discountPercent: Number(form.discountPercent) || 0,
       });
+      toast.success("Product submitted for review!");
       router.push("/dashboard/seller/products");
     } catch (err) {
       setError((err as Error).message);
+      toast.error(errorMessage(err));
       setBusy(false);
     }
   }

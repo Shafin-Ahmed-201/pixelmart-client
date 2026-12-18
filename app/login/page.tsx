@@ -4,7 +4,9 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
+import toast from "react-hot-toast";
 import { authClient } from "@/lib/auth-client";
+import { errorMessage } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -26,12 +28,14 @@ function LoginForm() {
     try {
       const res = await authClient.signIn.email({ email, password });
       if (res.error) throw new Error(res.error.message || "Login failed");
+      toast.success("Welcome back!");
       // Send admins/sellers to their dashboard, buyers back where they came from.
       const role = (res.data?.user as { role?: string } | undefined)?.role;
       router.push(next || (role === "admin" ? "/dashboard/admin" : role === "seller" ? "/dashboard/seller" : "/dashboard/buyer"));
       router.refresh();
     } catch (err) {
       setError((err as Error).message);
+      toast.error(errorMessage(err));
     } finally {
       setBusy(false);
     }
@@ -44,6 +48,7 @@ function LoginForm() {
       if (res.error) throw new Error(res.error.message || "Google sign-in failed");
     } catch (err) {
       setError((err as Error).message);
+      toast.error(errorMessage(err));
     }
   }
 

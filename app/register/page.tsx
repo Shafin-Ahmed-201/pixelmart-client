@@ -4,7 +4,9 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
+import toast from "react-hot-toast";
 import { authClient } from "@/lib/auth-client";
+import { errorMessage } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -27,11 +29,21 @@ function RegisterForm() {
     setError("");
 
     // Password rules: min 6 chars, at least 1 uppercase + 1 lowercase letter.
-    if (form.password.length < 6) return setError("Password must be at least 6 characters");
-    if (!/[A-Z]/.test(form.password) || !/[a-z]/.test(form.password)) {
-      return setError("Password needs at least 1 uppercase and 1 lowercase letter");
+    if (form.password.length < 6) {
+      const msg = "Password must be at least 6 characters";
+      setError(msg);
+      return toast.error(msg);
     }
-    if (form.password !== form.confirm) return setError("Passwords do not match");
+    if (!/[A-Z]/.test(form.password) || !/[a-z]/.test(form.password)) {
+      const msg = "Password needs at least 1 uppercase and 1 lowercase letter";
+      setError(msg);
+      return toast.error(msg);
+    }
+    if (form.password !== form.confirm) {
+      const msg = "Passwords do not match";
+      setError(msg);
+      return toast.error(msg);
+    }
 
     setBusy(true);
     try {
@@ -42,10 +54,12 @@ function RegisterForm() {
         image: form.image || undefined, // profile photo URL
       });
       if (res.error) throw new Error(res.error.message || "Registration failed");
+      toast.success("Account created — welcome to PixelMart!");
       router.push(next || "/dashboard/buyer");
       router.refresh();
     } catch (err) {
       setError((err as Error).message);
+      toast.error(errorMessage(err));
     } finally {
       setBusy(false);
     }
@@ -60,6 +74,7 @@ function RegisterForm() {
       if (res.error) throw new Error(res.error.message || "Google sign-up failed");
     } catch (err) {
       setError((err as Error).message);
+      toast.error(errorMessage(err));
     }
   }
 

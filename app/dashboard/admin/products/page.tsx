@@ -2,11 +2,12 @@
 
 // Products — moderate: approve / reject (reason required) / feature / delete.
 import { useEffect, useState } from "react";
+import toast from "react-hot-toast";
 import { ErrorBox } from "@/components/status";
 import { StatusBadge, TableWrap, Td, Th, Pager } from "@/components/table-parts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { apiGet, apiPatch, apiDelete } from "@/lib/api";
+import { apiGet, apiPatch, apiDelete, errorMessage } from "@/lib/api";
 import type { Product } from "@/lib/types";
 
 export default function AdminProductsPage() {
@@ -37,23 +38,41 @@ export default function AdminProductsPage() {
   }, [page, reload, statusFilter]);
 
   async function decide(id: string, status: "approved" | "rejected") {
+    if (status === "rejected" && !reasons[id]?.trim()) {
+      return toast.error("A rejection reason is required");
+    }
     try {
       await apiPatch(`/api/products/${id}`, {
         status,
         rejectionReason: status === "rejected" ? reasons[id] || "" : "",
       });
+      toast.success(status === "approved" ? "Product approved" : "Product rejected");
       setReload((r) => r + 1);
     } catch (e) {
-      alert((e as Error).message); // "A rejection reason is required"
+      toast.error(errorMessage(e)); // "A rejection reason is required"
     }
   }
 
   async function toggleFeatured(p: Product) {
     try {
       await apiPatch(`/api/products/${p.id}`, { featured: !p.featured });
+      toast.success(p.featured ? "Removed from featured" : "Marked as featured");
       setReload((r) => r + 1);
     } catch (e) {
-      alert((e as Error).message);
+      toast.error(errorMessage(e));
+    }
+  }
+
+  // Archive = suspend: the product disappears from the public catalog until restored.
+  async function archive(p: Product) {
+    const restoring = p.status === "suspended";
+    if (!restoring && !confirm("Archive this product?")) return;
+    try {
+      await apiPatch(`/api/products/${p.id}`, { status: restoring ? "approved" : "suspended" });
+      toast.success(restoring ? "Product restored" : "Product archived");
+      setReload((r) => r + 1);
+    } catch (e) {
+      toast.error(errorMessage(e));
     }
   }
 
@@ -61,9 +80,10 @@ export default function AdminProductsPage() {
     if (!confirm("Delete this product?")) return;
     try {
       await apiDelete(`/api/products/${id}`);
+      toast.success("Product deleted");
       setReload((r) => r + 1);
     } catch (e) {
-      alert((e as Error).message);
+      toast.error(errorMessage(e));
     }
   }
 
@@ -124,6 +144,9 @@ export default function AdminProductsPage() {
                         )}
                         <Button size="sm" variant="outline" onClick={() => toggleFeatured(p)}>
                           {p.featured ? "Unfeature" : "Feature"}
+                        </Button>
+                        <Button size="sm" variant="outline" onClick={() => archive(p)}>
+                          {p.status === "suspended" ? "Restore" : "Archive"}
                         </Button>
                         <Button size="sm" variant="outline" onClick={() => remove(p.id)}>
                           Delete

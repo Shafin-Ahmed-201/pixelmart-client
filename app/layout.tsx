@@ -5,6 +5,7 @@ import { ThemeProvider } from "@/components/theme-provider"
 import { cn } from "@/lib/utils"
 import Navbar from "@/components/navbar"
 import Footer from "@/components/footer"
+import { Toaster } from "react-hot-toast"
 
 const geist = Geist({subsets:['latin'],variable:'--font-sans'})
 
@@ -29,6 +30,8 @@ export default function RootLayout({
           <Navbar />
           <main className="flex-1">{children}</main>
           <Footer />
+          {/* Single toast host for the whole app (public pages + dashboards). */}
+          <Toaster position="top-right" />
         </ThemeProvider>
       </body>
     </html>

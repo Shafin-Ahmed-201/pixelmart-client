@@ -5,8 +5,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import toast from "react-hot-toast";
 import { authClient } from "@/lib/auth-client";
-import { apiGet, apiPost } from "@/lib/api";
+import { apiGet, apiPost, errorMessage } from "@/lib/api";
 import { Loading, ErrorBox } from "@/components/status";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -74,8 +75,11 @@ export default function CheckoutPage() {
     try {
       const res = await apiPost<CouponResult>("/api/coupons/validate", { code: code.trim(), subtotal });
       setCoupon(res);
+      if (res.valid) toast.success(`Coupon applied — you save $${res.discount.toFixed(2)}`);
+      else toast.error(res.message || "Invalid coupon");
     } catch (e) {
       setCoupon({ valid: false, message: (e as Error).message, discount: 0 });
+      toast.error(errorMessage(e));
     } finally {
       setCouponBusy(false);
     }
@@ -90,11 +94,22 @@ export default function CheckoutPage() {
         items: products.map((p) => ({ productId: p.id, quantity: 1 })),
         couponCode: coupon?.valid ? code.trim().toUpperCase() : undefined,
       });
+      toast.success("Opening Stripe checkout…");
       window.location.href = res.url; // hand off to Stripe
     } catch (e) {
       setPlaceError((e as Error).message);
+      toast.error(errorMessage(e));
       setPlacing(false);
     }
+  }
+
+  // Remove a single item from the cart (localStorage holds product ids).
+  function removeFromCart(productId: string) {
+    const ids: string[] = JSON.parse(localStorage.getItem("cart") || "[]");
+    localStorage.setItem("cart", JSON.stringify(ids.filter((id) => id !== productId)));
+    setProducts((list) => list.filter((p) => p.id !== productId));
+    setCoupon(null); // totals changed — ask the user to re-apply the coupon
+    toast.success("Removed from cart");
   }
 
   if (products.length === 0) {
@@ -125,9 +140,17 @@ export default function CheckoutPage() {
                 </Link>
                 <p className="text-sm text-muted-foreground">{p.category} · {p.fileType}</p>
               </div>
-              <span className="font-semibold">
-                ${(p.discountPercent > 0 ? p.price * (1 - p.discountPercent / 100) : p.price).toFixed(2)}
-              </span>
+              <div className="flex items-center gap-3">
+                <span className="font-semibold">
+                  ${(p.discountPercent > 0 ? p.price * (1 - p.discountPercent / 100) : p.price).toFixed(2)}
+                </span>
+                <button
+                  onClick={() => removeFromCart(p.id)}
+                  className="text-sm text-destructive hover:underline"
+                >
+                  Remove
+                </button>
+              </div>
             </div>
           ))}
         </div>
