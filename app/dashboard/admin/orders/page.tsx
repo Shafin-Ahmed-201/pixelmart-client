@@ -37,7 +37,7 @@ export default function AdminOrdersPage() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Orders</h1>
+        <h1 className="text-2xl font-bold tracking-tight bg-gradient-to-r from-indigo-600 to-indigo-500 bg-clip-text text-transparent">Orders</h1>
         <select
           aria-label="Filter orders by status"
           value={statusFilter}

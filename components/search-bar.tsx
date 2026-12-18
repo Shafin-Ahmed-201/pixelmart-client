@@ -15,18 +15,18 @@ export default function SearchBar({ initial = "", autoFocus = false }: { initial
   }
 
   return (
-    <form onSubmit={submit} className="flex w-full max-w-xl gap-2">
+    <form onSubmit={submit} className="flex w-full max-w-xl gap-2 rounded-2xl border border-border bg-card p-2 shadow-lg shadow-indigo-500/10">
       <input
         value={value}
         onChange={(e) => setValue(e.target.value)}
         autoFocus={autoFocus}
         placeholder="Search templates, icons, ebooks…"
         aria-label="Search products"
-        className="h-12 w-full rounded-full border bg-background px-5 text-sm shadow-sm outline-none ring-primary/40 transition focus:ring-2"
+        className="h-11 w-full rounded-xl bg-transparent px-4 text-sm outline-none placeholder:text-muted-foreground"
       />
       <button
         type="submit"
-        className="h-12 shrink-0 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
+        className="h-11 shrink-0 rounded-xl bg-gradient-to-r from-indigo-600 to-indigo-500 px-6 text-sm font-semibold text-white transition hover:from-indigo-700 hover:to-indigo-600"
       >
         Search
       </button>

@@ -67,7 +67,7 @@ export default function AdminSellersPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold">Seller applications</h1>
+      <h1 className="text-2xl font-bold tracking-tight bg-gradient-to-r from-indigo-600 to-indigo-500 bg-clip-text text-transparent">Seller applications</h1>
       <TableWrap>
         <thead className="bg-muted/50">
           <tr><Th>Applicant</Th><Th>Store</Th><Th>Status</Th><Th>Applied</Th><Th>Decision</Th></tr>

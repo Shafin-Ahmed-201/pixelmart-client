@@ -35,7 +35,7 @@ export default function BuyerOrdersPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold">My purchases</h1>
+      <h1 className="text-2xl font-bold tracking-tight bg-gradient-to-r from-indigo-600 to-indigo-500 bg-clip-text text-transparent">My purchases</h1>
       <TableWrap>
         <thead className="bg-muted/50">
           <tr><Th>Order</Th><Th>Products</Th><Th>Coupon</Th><Th>Total</Th><Th>Status</Th><Th>Date</Th></tr>

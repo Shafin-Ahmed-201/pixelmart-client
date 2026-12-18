@@ -62,7 +62,7 @@ export default function AdminReviewsPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold">Review moderation</h1>
+      <h1 className="text-2xl font-bold tracking-tight bg-gradient-to-r from-indigo-600 to-indigo-500 bg-clip-text text-transparent">Review moderation</h1>
       <TableWrap>
         <thead className="bg-muted/50">
           <tr><Th>Product</Th><Th>Rating</Th><Th>Comment</Th><Th>Date</Th><Th>Moderation</Th></tr>

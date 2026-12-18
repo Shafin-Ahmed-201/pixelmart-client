@@ -44,7 +44,7 @@ export default function AdminPaymentsPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold">Payments</h1>
+      <h1 className="text-2xl font-bold tracking-tight bg-gradient-to-r from-indigo-600 to-indigo-500 bg-clip-text text-transparent">Payments</h1>
 
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard label="Total processed" value={`$${data.totals.amount.toFixed(2)}`} />

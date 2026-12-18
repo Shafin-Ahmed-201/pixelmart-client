@@ -39,7 +39,7 @@ export default function AdminOverviewPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">Platform overview</h1>
+      <h1 className="text-2xl font-bold tracking-tight bg-gradient-to-r from-indigo-600 to-indigo-500 bg-clip-text text-transparent">Platform overview</h1>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Gross revenue" value={`$${stats.revenue.gross.toFixed(2)}`} hint={`Commission: $${stats.revenue.commission.toFixed(2)}`} />

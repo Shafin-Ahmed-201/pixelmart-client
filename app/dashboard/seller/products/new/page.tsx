@@ -63,7 +63,7 @@ export default function AddProductPage() {
 
   return (
     <div className="max-w-2xl space-y-4">
-      <h1 className="text-2xl font-bold">Add a product</h1>
+      <h1 className="text-2xl font-bold tracking-tight bg-gradient-to-r from-indigo-600 to-indigo-500 bg-clip-text text-transparent">Add a product</h1>
       <p className="text-sm text-muted-foreground">
         New products are reviewed by an admin before going live (status: pending).
       </p>

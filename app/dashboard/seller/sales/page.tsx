@@ -39,7 +39,7 @@ export default function SellerSalesPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold">Sales</h1>
+      <h1 className="text-2xl font-bold tracking-tight bg-gradient-to-r from-indigo-600 to-indigo-500 bg-clip-text text-transparent">Sales</h1>
 
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="rounded-xl border bg-card p-4">

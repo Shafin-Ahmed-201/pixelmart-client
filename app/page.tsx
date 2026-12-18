@@ -53,20 +53,32 @@ export default function HomePage() {
   };
 
   return (
-    <div className="space-y-16 pb-16">
-      {/* Hero */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-primary/10 to-background px-4 py-20 text-center">
+    <div className="pb-16">
+      {/* Hero — soft indigo radial glow + bold headline with one highlighted keyword */}
+      <section className="relative overflow-hidden bg-gradient-to-b from-[#EEF2FF]/70 dark:from-primary/25 via-background to-background px-4 py-24 text-center">
+        {/* Radial glow blobs (pure CSS, no extra libraries) */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -left-32 -top-40 h-96 w-96 rounded-full bg-indigo-500/25 blur-3xl"
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -right-24 top-10 h-80 w-80 rounded-full bg-indigo-400/20 blur-3xl"
+        />
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
-          className="mx-auto max-w-3xl"
+          className="relative mx-auto max-w-3xl"
         >
-          <span className="inline-flex items-center gap-1 rounded-full border bg-background px-3 py-1 text-xs font-medium text-muted-foreground">
-            <Sparkles className="h-3.5 w-3.5 text-primary" /> AI-powered product discovery
+          <span className="inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-card/80 px-3 py-1 text-xs font-medium text-primary shadow-sm backdrop-blur">
+            <Sparkles className="h-3.5 w-3.5" /> AI-powered product discovery
           </span>
-          <h1 className="mt-4 text-4xl font-extrabold tracking-tight sm:text-5xl">
-            Digital products from <span className="text-primary">independent creators</span>
+          <h1 className="mt-5 text-4xl font-extrabold tracking-tight text-foreground sm:text-5xl lg:text-6xl">
+            Digital products from{" "}
+            <span className="bg-gradient-to-r from-indigo-600 to-indigo-500 bg-clip-text text-transparent">
+              independent creators
+            </span>
           </h1>
           <p className="mx-auto mt-4 max-w-xl text-muted-foreground">
             Templates, icons, ebooks, presets and more — bought securely, delivered instantly.
@@ -74,11 +86,21 @@ export default function HomePage() {
           <div className="mt-8 flex justify-center">
             <SearchBar />
           </div>
-          <div className="mt-4 flex flex-wrap justify-center gap-2 text-xs text-muted-foreground">
-            <span>Popular:</span>
-            {["templates", "icons", "ebooks", "presets"].map((t) => (
-              <Link key={t} href={`/explore?search=${t}`} className="underline-offset-2 hover:text-primary hover:underline">
-                {t}
+          {/* Colorful category pill previews */}
+          <div className="mt-6 flex flex-wrap justify-center gap-2">
+            {[
+              { label: "templates", className: "bg-accent text-accent-foreground hover:bg-indigo-200" },
+              { label: "icons", className: "bg-emerald-50 text-emerald-700 hover:bg-emerald-100" },
+              { label: "ebooks", className: "bg-amber-50 text-amber-700 hover:bg-amber-100" },
+              { label: "presets", className: "bg-rose-50 text-rose-700 hover:bg-rose-100" },
+              { label: "fonts", className: "bg-sky-50 text-sky-700 hover:bg-sky-100" },
+            ].map((c) => (
+              <Link
+                key={c.label}
+                href={`/explore?search=${c.label}`}
+                className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${c.className}`}
+              >
+                {c.label}
               </Link>
             ))}
           </div>
@@ -95,7 +117,7 @@ export default function HomePage() {
       </Section>
 
       {/* Trending */}
-      <Section title="Trending Now" subtitle="Best sellers this week">
+      <Section title="Trending Now" subtitle="Best sellers this week" tint>
         <Grid>
           {data.trending.map((p, i) => (
             <ProductCard key={p.id} product={p} index={i} />
@@ -108,8 +130,8 @@ export default function HomePage() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {data.creators.map((c, i) => (
             <motion.div key={c.sellerId} {...sectionAnim} transition={{ ...sectionAnim.transition, delay: i * 0.06 }}>
-              <div className="rounded-xl border bg-card p-5 text-center">
-                <div className="mx-auto grid h-14 w-14 place-items-center overflow-hidden rounded-full bg-primary/10 text-lg font-bold text-primary">
+              <div className="h-full rounded-2xl border border-border bg-card p-5 text-center transition hover:-translate-y-1 hover:shadow-lg hover:shadow-indigo-500/10">
+                <div className="mx-auto grid h-14 w-14 place-items-center overflow-hidden rounded-full bg-accent text-lg font-bold text-primary">
                   {c.image ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={c.image} alt={c.name} className="h-full w-full object-cover" />
@@ -130,8 +152,8 @@ export default function HomePage() {
         </div>
       </Section>
 
-      {/* Why Choose PixelMart */}
-      <section className="rounded-2xl bg-muted/50 px-4 py-14">
+      {/* Why Choose PixelMart — tinted band */}
+      <section className="bg-[#EEF2FF]/50 dark:bg-secondary/60 px-4 py-16">
         <div className="mx-auto max-w-6xl">
           <motion.h2 {...sectionAnim} className="text-center text-3xl font-bold">
             Why choose PixelMart?
@@ -139,8 +161,10 @@ export default function HomePage() {
           <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {whyChoose.map((item, i) => (
               <motion.div key={item.title} {...sectionAnim} transition={{ ...sectionAnim.transition, delay: i * 0.07 }}>
-                <div className="h-full rounded-xl border bg-background p-5">
-                  <item.icon className="h-6 w-6 text-primary" />
+                <div className="h-full rounded-2xl border border-border bg-card p-5 transition hover:-translate-y-1 hover:shadow-lg hover:shadow-indigo-500/10">
+                  <span className="grid h-11 w-11 place-items-center rounded-xl bg-accent">
+                    <item.icon className="h-5 w-5 text-primary" />
+                  </span>
                   <h3 className="mt-3 font-semibold">{item.title}</h3>
                   <p className="mt-1 text-sm text-muted-foreground">{item.text}</p>
                 </div>
@@ -155,7 +179,7 @@ export default function HomePage() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {data.reviews.map((r, i) => (
             <motion.figure key={r.id} {...sectionAnim} transition={{ ...sectionAnim.transition, delay: i * 0.06 }}>
-              <blockquote className="h-full rounded-xl border bg-card p-5 text-sm">
+              <blockquote className="h-full rounded-2xl border border-border bg-card p-5 text-sm">
                 <div className="mb-2 flex gap-0.5">
                   {Array.from({ length: 5 }).map((_, s) => (
                     <Star
@@ -166,7 +190,7 @@ export default function HomePage() {
                 </div>
                 <p className="text-muted-foreground">“{r.comment || "Great product, fast delivery!"}”</p>
                 <figcaption className="mt-3 flex items-center gap-2 font-medium">
-                  <span className="grid h-7 w-7 place-items-center rounded-full bg-primary/10 text-xs text-primary">
+                  <span className="grid h-7 w-7 place-items-center rounded-full bg-accent text-xs text-primary">
                     {r.buyerName?.charAt(0).toUpperCase() || "B"}
                   </span>
                   {r.buyerName}
@@ -178,7 +202,7 @@ export default function HomePage() {
       </Section>
 
       {/* Extra section 1: Recently Added */}
-      <Section title="Recently Added" subtitle="Fresh uploads from sellers">
+      <Section title="Recently Added" subtitle="Fresh uploads from sellers" tint>
         <Grid>
           {data.recent.map((p, i) => (
             <ProductCard key={p.id} product={p} index={i} />
@@ -187,7 +211,7 @@ export default function HomePage() {
       </Section>
 
       {/* Extra section 2: How It Works */}
-      <section className="px-4">
+      <section className="px-4 py-16">
         <div className="mx-auto max-w-6xl">
           <motion.h2 {...sectionAnim} className="text-center text-3xl font-bold">
             How it works
@@ -195,8 +219,8 @@ export default function HomePage() {
           <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {howItWorks.map((s, i) => (
               <motion.div key={s.step} {...sectionAnim} transition={{ ...sectionAnim.transition, delay: i * 0.07 }}>
-                <div className="h-full rounded-xl border bg-card p-5">
-                  <span className="grid h-9 w-9 place-items-center rounded-full bg-primary font-bold text-primary-foreground">
+                <div className="h-full rounded-2xl border border-border bg-card p-5">
+                  <span className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-indigo-600 to-indigo-500 font-bold text-white shadow-sm shadow-indigo-500/30">
                     {s.step}
                   </span>
                   <h3 className="mt-3 font-semibold">{s.title}</h3>
@@ -208,7 +232,7 @@ export default function HomePage() {
           <div className="mt-10 text-center">
             <Link
               href="/explore"
-              className="inline-block rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
+              className="inline-block rounded-full bg-gradient-to-r from-indigo-600 to-indigo-500 px-7 py-3 text-sm font-semibold text-white shadow-md shadow-indigo-500/30 transition hover:from-indigo-700 hover:to-indigo-600"
             >
               Browse all products
             </Link>
@@ -219,19 +243,32 @@ export default function HomePage() {
   );
 }
 
-function Section({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
+// Section header — `tint` alternates the band background between #FFFFFF and a soft indigo tint.
+function Section({
+  title,
+  subtitle,
+  tint = false,
+  children,
+}: {
+  title: string;
+  subtitle?: string;
+  tint?: boolean;
+  children: React.ReactNode;
+}) {
   return (
-    <section className="mx-auto max-w-7xl px-4">
-      <div className="mb-6 flex items-end justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-bold sm:text-3xl">{title}</h2>
-          {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
+    <section className={tint ? "bg-[#EEF2FF]/40 dark:bg-secondary/60 px-4 py-16" : "bg-card px-4 py-16"}>
+      <div className="mx-auto max-w-7xl">
+        <div className="mb-6 flex items-end justify-between gap-4">
+          <div>
+            <h2 className="text-2xl font-bold sm:text-3xl">{title}</h2>
+            {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
+          </div>
+          <Link href="/explore" className="shrink-0 text-sm font-medium text-primary hover:underline">
+            View all →
+          </Link>
         </div>
-        <Link href="/explore" className="shrink-0 text-sm font-medium text-primary hover:underline">
-          View all →
-        </Link>
+        {children}
       </div>
-      {children}
     </section>
   );
 }

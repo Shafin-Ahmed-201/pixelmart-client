@@ -36,7 +36,7 @@ export default function SellerEarningsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">Earnings</h1>
+      <h1 className="text-2xl font-bold tracking-tight bg-gradient-to-r from-indigo-600 to-indigo-500 bg-clip-text text-transparent">Earnings</h1>
 
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard label="Net earnings (90%)" value={`$${data.netEarnings.toFixed(2)}`} />

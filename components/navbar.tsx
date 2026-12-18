@@ -36,11 +36,13 @@ export default function Navbar() {
   }
 
   return (
-    <header className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur">
+    <header className="sticky top-0 z-50 border-b border-border bg-background/80 backdrop-blur-lg">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4">
-        <Link href="/" className="flex items-center gap-2 font-bold text-xl">
-          <span className="grid h-8 w-8 place-items-center rounded-lg bg-primary text-primary-foreground">P</span>
-          PixelMart
+        <Link href="/" className="flex items-center gap-2 font-bold text-lg tracking-tight">
+          <span className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-indigo-600 to-indigo-500 text-sm font-black text-white shadow-sm shadow-indigo-500/30">
+            P
+          </span>
+          Pixel<span className="text-primary">Mart</span>
         </Link>
 
         {/* Desktop nav */}
@@ -49,8 +51,10 @@ export default function Navbar() {
             <Link
               key={l.href}
               href={l.href}
-              className={`rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-muted ${
-                pathname === l.href ? "text-primary" : "text-muted-foreground"
+              className={`rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                pathname === l.href
+                  ? "bg-primary/10 text-primary" // indigo active state
+                  : "text-muted-foreground hover:bg-secondary hover:text-foreground"
               }`}
             >
               {l.label}
@@ -63,7 +67,7 @@ export default function Navbar() {
             <span className="text-sm text-muted-foreground">…</span>
           ) : user ? (
             <>
-              <LinkButton variant="ghost" href={dashboardHref}>
+              <LinkButton variant="ghost" href={dashboardHref} className="text-primary hover:bg-secondary">
                 Dashboard
               </LinkButton>
               <Button variant="outline" onClick={handleLogout}>
@@ -96,7 +100,9 @@ export default function Navbar() {
               key={l.href}
               href={l.href}
               onClick={() => setOpen(false)}
-              className="block rounded-md px-2 py-2 text-sm font-medium hover:bg-muted"
+              className={`block rounded-lg px-2 py-2 text-sm font-medium ${
+                pathname === l.href ? "bg-primary/10 text-primary" : "hover:bg-secondary"
+              }`}
             >
               {l.label}
             </Link>

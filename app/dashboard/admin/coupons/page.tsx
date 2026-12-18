@@ -90,7 +90,7 @@ export default function AdminCouponsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">Coupons</h1>
+      <h1 className="text-2xl font-bold tracking-tight bg-gradient-to-r from-indigo-600 to-indigo-500 bg-clip-text text-transparent">Coupons</h1>
 
       {/* Create form */}
       <form onSubmit={create} className="space-y-4 rounded-xl border bg-card p-5">

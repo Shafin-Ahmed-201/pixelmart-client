@@ -1,6 +1,12 @@
 // Shared tiny table styling for dashboard tables.
 export function Th({ children, className = "" }: { children?: React.ReactNode; className?: string }) {
-  return <th className={`px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground ${className}`}>{children}</th>;
+  return (
+    <th
+      className={`border-b border-border bg-muted/50 px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground ${className}`}
+    >
+      {children}
+    </th>
+  );
 }
 
 export function Td({ children, className = "" }: { children: React.ReactNode; className?: string }) {
@@ -9,8 +15,10 @@ export function Td({ children, className = "" }: { children: React.ReactNode; cl
 
 export function TableWrap({ children }: { children: React.ReactNode }) {
   return (
-    <div className="overflow-x-auto rounded-xl border bg-card">
-      <table className="w-full min-w-[560px] border-collapse">{children}</table>
+    <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-sm">
+      <table className="w-full min-w-[560px] border-collapse [&_tbody_tr]:transition-colors [&_tbody_tr:hover]:bg-secondary/60">
+        {children}
+      </table>
     </div>
   );
 }
@@ -31,7 +39,7 @@ export function Pager({
       <button
         disabled={page <= 1}
         onClick={() => onChange(page - 1)}
-        className="rounded-md border px-3 py-1.5 text-sm disabled:opacity-40"
+        className="rounded-lg border border-border bg-card px-3 py-1.5 text-sm transition hover:bg-secondary disabled:opacity-40"
       >
         Previous
       </button>
@@ -41,7 +49,7 @@ export function Pager({
       <button
         disabled={page >= totalPages}
         onClick={() => onChange(page + 1)}
-        className="rounded-md border px-3 py-1.5 text-sm disabled:opacity-40"
+        className="rounded-lg border border-border bg-card px-3 py-1.5 text-sm transition hover:bg-secondary disabled:opacity-40"
       >
         Next
       </button>

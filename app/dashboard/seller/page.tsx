@@ -38,7 +38,7 @@ export default function SellerOverviewPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Seller overview</h1>
+        <h1 className="text-2xl font-bold tracking-tight bg-gradient-to-r from-indigo-600 to-indigo-500 bg-clip-text text-transparent">Seller overview</h1>
         <LinkButton href="/dashboard/seller/products/new">Add product</LinkButton>
       </div>
 
