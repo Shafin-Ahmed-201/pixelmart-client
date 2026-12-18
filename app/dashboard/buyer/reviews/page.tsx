@@ -1,0 +1,80 @@
+"use client";
+
+// My reviews — edit or delete your own reviews.
+import { useEffect, useState } from "react";
+import { ErrorBox } from "@/components/status";
+import { TableWrap, Td, Th, Pager } from "@/components/table-parts";
+import { Button } from "@/components/ui/button";
+import { apiGet, apiDelete } from "@/lib/api";
+
+interface MyReview {
+  id: string;
+  productId: string;
+  productName: string;
+  rating: number;
+  comment: string;
+  createdAt: string;
+}
+
+export default function BuyerReviewsPage() {
+  const [reviews, setReviews] = useState<MyReview[]>([]);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [error, setError] = useState("");
+  const [reload, setReload] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    setError("");
+    apiGet<{ reviews: MyReview[]; totalPages: number }>(`/api/reviews/mine?page=${page}&limit=10`)
+      .then((d) => {
+        if (!alive) return;
+        setReviews(d.reviews);
+        setTotalPages(d.totalPages);
+      })
+      .catch((e) => alive && setError((e as Error).message));
+    return () => {
+      alive = false;
+    };
+  }, [page, reload]);
+
+  async function remove(id: string) {
+    if (!confirm("Delete this review?")) return;
+    try {
+      await apiDelete(`/api/reviews/${id}`);
+      setReload((r) => r + 1);
+    } catch (e) {
+      alert((e as Error).message);
+    }
+  }
+
+  if (error) return <ErrorBox message={error} onRetry={() => setReload((r) => r + 1)} />;
+  if (reviews.length === 0) return <p className="text-muted-foreground">You haven&apos;t reviewed anything yet.</p>;
+
+  return (
+    <div className="space-y-4">
+      <h1 className="text-2xl font-bold">My reviews</h1>
+      <TableWrap>
+        <thead className="bg-muted/50">
+          <tr><Th>Product</Th><Th>Rating</Th><Th>Comment</Th><Th>Date</Th><Th /></tr>
+        </thead>
+        <tbody>
+          {reviews.map((r) => (
+            <tr key={r.id} className="border-t">
+              <Td>{r.productName}</Td>
+              <Td>{"★".repeat(r.rating)}{"☆".repeat(5 - r.rating)}</Td>
+              <Td className="max-w-[280px]">{r.comment}</Td>
+              <Td>{new Date(r.createdAt).toLocaleDateString()}</Td>
+              <Td>
+                <Button variant="destructive" size="sm" onClick={() => remove(r.id)}>
+                  Delete
+                </Button>
+              </Td>
+            </tr>
+          ))}
+        </tbody>
+      </TableWrap>
+      <Pager page={page} totalPages={totalPages} onChange={setPage} />
+    </div>
+  );
+}
