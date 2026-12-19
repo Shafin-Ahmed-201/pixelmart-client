@@ -63,13 +63,14 @@ export default function ProductCard({ product, inWishlist = false, onWishlistCha
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-40px" }}
       transition={{ duration: 0.35, delay: Math.min(index * 0.05, 0.3) }}
+      className="h-full"
     >
       <Link
         href={`/products/${product.id}`}
-        className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card transition-all duration-300 hover:-translate-y-1 hover:border-primary/30 hover:shadow-lg hover:shadow-indigo-500/10"
+        className="group flex h-full flex-col overflow-hidden rounded-lg border border-line bg-card transition-colors duration-300 hover:border-primary"
       >
-        {/* Thumbnail with fallback gradient so cards never look broken */}
-        <div className="relative aspect-video overflow-hidden bg-muted">
+        {/* Thumbnail with fallback so cards never look broken */}
+        <div className="relative aspect-[8/5] overflow-hidden bg-canvas">
           {product.thumbnail ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -78,43 +79,45 @@ export default function ProductCard({ product, inWishlist = false, onWishlistCha
               className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
             />
           ) : (
-            <div className="grid h-full w-full place-items-center bg-gradient-to-br from-indigo-600/20 to-indigo-400/10 text-3xl font-bold text-primary/60">
+            <div className="grid h-full w-full place-items-center bg-canvas text-3xl font-bold text-primary/40">
               {product.name.charAt(0).toUpperCase()}
             </div>
           )}
           {product.discountPercent > 0 && (
-            <span className="absolute left-2 top-2 rounded-full bg-gradient-to-r from-indigo-600 to-indigo-500 px-2.5 py-1 text-xs font-semibold text-white shadow-sm">
+            <span className="absolute left-2 top-2 rounded-sm bg-rust px-1.5 py-0.5 font-mono text-xs font-medium text-primary-foreground">
               -{product.discountPercent}%
             </span>
           )}
           <button
             onClick={toggleWishlist}
             aria-label={saved ? "Remove from wishlist" : "Add to wishlist"}
-            className="absolute right-2 top-2 rounded-full bg-background/85 p-2 opacity-90 backdrop-blur transition hover:scale-110"
+            className="absolute right-2 top-2 rounded-md border border-line bg-card/90 p-2 text-body backdrop-blur transition hover:text-primary"
           >
-            <Heart className={cn("h-4 w-4", saved ? "fill-destructive text-destructive" : "text-muted-foreground")} />
+            <Heart className={cn("h-4 w-4", saved ? "fill-destructive text-destructive" : "")} />
           </button>
         </div>
 
         <div className="flex flex-1 flex-col gap-2 p-4">
           <div className="flex items-center justify-between gap-2">
-            <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-medium text-accent-foreground">
-              {product.category}
-            </span>
-            <span className="flex items-center gap-1 text-xs text-muted-foreground">
-              <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-              {product.averageRating?.toFixed(1) || "New"} ({product.reviewCount || 0})
+            <span className="truncate text-xs font-semibold text-primary">{product.category}</span>
+            <span className="flex shrink-0 items-center gap-1">
+              <Star className="h-4 w-4 fill-orange text-orange" />
+              <span className="font-mono text-xs text-ink">
+                {product.averageRating?.toFixed(1) || "New"}
+              </span>
             </span>
           </div>
-          <h3 className="line-clamp-2 font-medium leading-snug group-hover:text-primary">{product.name}</h3>
-          <div className="mt-auto flex items-baseline gap-2">
-            <span className="text-lg font-bold text-foreground">${finalPrice.toFixed(2)}</span>
+          <h3 className="line-clamp-2 text-base font-bold leading-snug text-ink group-hover:text-primary">
+            {product.name}
+          </h3>
+          <div className="mt-auto flex items-baseline gap-2 pt-1">
+            <span className="font-mono text-sm font-bold text-ink">${finalPrice.toFixed(2)}</span>
             {product.discountPercent > 0 && (
-              <span className="text-sm text-muted-foreground line-through">${product.price.toFixed(2)}</span>
+              <span className="font-mono text-xs text-body line-through">${product.price.toFixed(2)}</span>
             )}
           </div>
           {/* Consistent CTA on every product card */}
-          <span className="mt-1 inline-flex items-center justify-center rounded-lg bg-secondary px-3 py-1.5 text-xs font-semibold text-secondary-foreground transition group-hover:bg-primary group-hover:text-primary-foreground">
+          <span className="mt-1 inline-flex h-7 items-center justify-center rounded-md bg-mint px-3 text-xs font-semibold text-body transition group-hover:bg-primary group-hover:text-primary-foreground">
             View Details
           </span>
         </div>

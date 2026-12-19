@@ -32,12 +32,16 @@ export default function AdminOrdersPage() {
   }, [page, statusFilter]);
 
   if (error) return <ErrorBox message={error} />;
-  if (orders.length === 0 && !error) return <p className="text-muted-foreground">No orders found.</p>;
+  if (orders.length === 0 && !error)
+    return <p className="rounded-lg border border-line bg-canvas p-8 text-center text-sm text-body">No orders found.</p>;
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold tracking-tight bg-gradient-to-r from-indigo-600 to-indigo-500 bg-clip-text text-transparent">Orders</h1>
+        <div>
+          <h1 className="font-heading text-2xl font-bold text-ink">Orders</h1>
+          <p className="mt-1 text-sm text-body">Every order placed on PixelMart.</p>
+        </div>
         <select
           aria-label="Filter orders by status"
           value={statusFilter}
@@ -45,7 +49,7 @@ export default function AdminOrdersPage() {
             setPage(1);
             setStatusFilter(e.target.value);
           }}
-          className="h-9 rounded-md border bg-background px-3 text-sm"
+          className="h-9 rounded-md border border-line bg-card px-3 text-sm text-ink"
         >
           <option value="">All statuses</option>
           <option value="pending">Pending</option>
@@ -53,24 +57,24 @@ export default function AdminOrdersPage() {
         </select>
       </div>
 
-      <p className="text-xs text-muted-foreground">
+      <p className="text-xs text-body">
         Orders only become “paid” through Stripe verification — there is no manual override.
       </p>
 
       <TableWrap>
-        <thead className="bg-muted/50">
+        <thead>
           <tr><Th>Order</Th><Th>Buyer</Th><Th>Items</Th><Th>Coupon</Th><Th>Total</Th><Th>Status</Th><Th>Date</Th></tr>
         </thead>
         <tbody>
           {orders.map((o) => (
             <tr key={o.id} className="border-t">
-              <Td>#{o.id.slice(-6)}</Td>
+              <Td className="font-mono text-xs text-ink">#{o.id.slice(-6)}</Td>
               <Td>{o.buyerName || "Buyer"}</Td>
               <Td className="max-w-[220px]">{o.items.map((i) => `${i.name} ×${i.quantity}`).join(", ")}</Td>
-              <Td>{o.couponCode || "—"}</Td>
-              <Td>${o.finalAmount.toFixed(2)}</Td>
+              <Td className="font-mono text-xs">{o.couponCode || "—"}</Td>
+              <Td className="font-mono text-xs text-ink">${o.finalAmount.toFixed(2)}</Td>
               <Td><StatusBadge status={o.status} /></Td>
-              <Td>{new Date(o.createdAt).toLocaleDateString()}</Td>
+              <Td className="font-mono text-xs">{new Date(o.createdAt).toLocaleDateString()}</Td>
             </tr>
           ))}
         </tbody>

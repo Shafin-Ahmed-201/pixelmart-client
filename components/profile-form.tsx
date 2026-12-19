@@ -67,27 +67,31 @@ export default function ProfileForm() {
 
   return (
     <div className="max-w-lg space-y-4">
-      <h1 className="text-2xl font-bold">My profile</h1>
-      <p className="text-sm text-muted-foreground">
-        Signed in as <strong>{me.email}</strong> · role: <strong>{me.role}</strong> · status: <strong>{me.status}</strong>
-      </p>
+      <div>
+        <h1 className="font-heading text-2xl font-bold text-ink">My profile</h1>
+        <p className="mt-1 text-sm text-body">
+          Signed in as <span className="font-mono text-xs text-ink">{me.email}</span> · role:{" "}
+          <span className="font-mono text-xs text-primary">{me.role}</span> · status:{" "}
+          <span className="font-mono text-xs text-ink">{me.status}</span>
+        </p>
+      </div>
 
-      <form onSubmit={save} className="space-y-4 rounded-xl border bg-card p-5">
+      <form onSubmit={save} className="space-y-4 rounded-lg border border-line bg-card p-6">
         <div className="space-y-2">
-          <Label htmlFor="name">Name</Label>
+          <Label htmlFor="name" className="text-xs font-semibold text-ink">Name</Label>
           <Input id="name" value={me.name} onChange={(e) => setMe({ ...me, name: e.target.value })} required />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="image">Profile photo URL</Label>
+          <Label htmlFor="image" className="text-xs font-semibold text-ink">Profile photo URL</Label>
           <Input id="image" value={me.image || ""} onChange={(e) => setMe({ ...me, image: e.target.value })} />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="bio">Bio</Label>
+          <Label htmlFor="bio" className="text-xs font-semibold text-ink">Bio</Label>
           <Textarea id="bio" rows={3} value={me.bio || ""} onChange={(e) => setMe({ ...me, bio: e.target.value })} />
         </div>
 
         {error && <p className="text-sm text-destructive">{error}</p>}
-        {saved && <p className="text-sm text-green-600">Profile saved.</p>}
+        {saved && <p className="text-sm font-semibold text-primary">Profile saved.</p>}
 
         <Button type="submit" disabled={busy}>
           {busy ? "Saving…" : "Save changes"}

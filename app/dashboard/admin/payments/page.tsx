@@ -44,30 +44,33 @@ export default function AdminPaymentsPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold tracking-tight bg-gradient-to-r from-indigo-600 to-indigo-500 bg-clip-text text-transparent">Payments</h1>
+      <div>
+        <h1 className="font-heading text-2xl font-bold text-ink">Payments</h1>
+        <p className="mt-1 text-sm text-body">Read-only gateway validation logs (Stripe &amp; SSLCommerz)</p>
+      </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <StatCard label="Total processed" value={`$${data.totals.amount.toFixed(2)}`} />
         <StatCard label="Platform commission (10%)" value={`$${data.totals.commission.toFixed(2)}`} />
         <StatCard label="Seller earnings (90%)" value={`$${data.totals.sellerEarnings.toFixed(2)}`} />
       </div>
 
       {data.payments.length === 0 ? (
-        <p className="text-muted-foreground">No verified payments yet.</p>
+        <p className="rounded-lg border border-line bg-canvas p-8 text-center text-sm text-body">No verified payments yet.</p>
       ) : (
         <>
           <TableWrap>
-            <thead className="bg-muted/50">
+            <thead>
               <tr><Th>Transaction</Th><Th>Amount</Th><Th>Commission</Th><Th>Seller earned</Th><Th>Verified</Th></tr>
             </thead>
             <tbody>
               {data.payments.map((p) => (
                 <tr key={p.id} className="border-t">
-                  <Td className="font-mono text-xs">{p.transactionId || "—"}</Td>
-                  <Td>${p.amount.toFixed(2)}</Td>
-                  <Td>${p.commission.toFixed(2)}</Td>
-                  <Td>${p.sellerEarnings.toFixed(2)}</Td>
-                  <Td>{p.validatedAt ? new Date(p.validatedAt).toLocaleString() : "—"}</Td>
+                  <Td className="font-mono text-xs text-ink">{p.transactionId || "—"}</Td>
+                  <Td className="font-mono text-xs text-ink">${p.amount.toFixed(2)}</Td>
+                  <Td className="font-mono text-xs">${p.commission.toFixed(2)}</Td>
+                  <Td className="font-mono text-xs">${p.sellerEarnings.toFixed(2)}</Td>
+                  <Td className="font-mono text-xs">{p.validatedAt ? new Date(p.validatedAt).toLocaleString() : "—"}</Td>
                 </tr>
               ))}
             </tbody>

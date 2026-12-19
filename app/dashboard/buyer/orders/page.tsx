@@ -31,30 +31,34 @@ export default function BuyerOrdersPage() {
   }, [page, reload]);
 
   if (error) return <ErrorBox message={error} onRetry={() => setReload((r) => r + 1)} />;
-  if (orders.length === 0 && !error) return <p className="text-muted-foreground">You have no orders yet.</p>;
+  if (orders.length === 0 && !error)
+    return <p className="rounded-lg border border-line bg-canvas p-8 text-center text-sm text-body">You have no orders yet.</p>;
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold tracking-tight bg-gradient-to-r from-indigo-600 to-indigo-500 bg-clip-text text-transparent">My purchases</h1>
+      <div>
+        <h1 className="font-heading text-2xl font-bold text-ink">My purchases</h1>
+        <p className="mt-1 text-sm text-body">Complete order history, payment verification, and instant download links</p>
+      </div>
       <TableWrap>
-        <thead className="bg-muted/50">
+        <thead>
           <tr><Th>Order</Th><Th>Products</Th><Th>Coupon</Th><Th>Total</Th><Th>Status</Th><Th>Date</Th></tr>
         </thead>
         <tbody>
           {orders.map((o) => (
             <tr key={o.id} className="border-t">
-              <Td>#{o.id.slice(-6)}</Td>
+              <Td className="font-mono text-xs text-ink">#{o.id.slice(-6)}</Td>
               <Td>
                 {o.items.map((i) => (
-                  <Link key={i.productId} href={`/products/${i.productId}`} className="block text-primary hover:underline">
+                  <Link key={i.productId} href={`/products/${i.productId}`} className="block text-sm font-semibold text-primary hover:underline">
                     {i.name} × {i.quantity}
                   </Link>
                 ))}
               </Td>
-              <Td>{o.couponCode || "—"}</Td>
-              <Td>${o.finalAmount.toFixed(2)}</Td>
+              <Td className="font-mono text-xs">{o.couponCode || "—"}</Td>
+              <Td className="font-mono text-xs text-ink">${o.finalAmount.toFixed(2)}</Td>
               <Td><StatusBadge status={o.status} /></Td>
-              <Td>{new Date(o.createdAt).toLocaleDateString()}</Td>
+              <Td className="font-mono text-xs">{new Date(o.createdAt).toLocaleDateString()}</Td>
             </tr>
           ))}
         </tbody>

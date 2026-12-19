@@ -92,7 +92,10 @@ export default function AdminProductsPage() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold tracking-tight bg-gradient-to-r from-indigo-600 to-indigo-500 bg-clip-text text-transparent">Products</h1>
+        <div>
+          <h1 className="font-heading text-2xl font-bold text-ink">Product Moderation Queue</h1>
+          <p className="mt-1 text-sm text-body">Review seller submissions, approve live listings, or reject with a required reason</p>
+        </div>
         <select
           aria-label="Filter by status"
           value={statusFilter}
@@ -100,7 +103,7 @@ export default function AdminProductsPage() {
             setPage(1);
             setStatusFilter(e.target.value);
           }}
-          className="h-9 rounded-md border bg-background px-3 text-sm"
+          className="h-9 rounded-md border border-line bg-card px-3 text-sm text-ink"
         >
           <option value="">All statuses</option>
           <option value="pending">Pending</option>
@@ -111,25 +114,25 @@ export default function AdminProductsPage() {
       </div>
 
       {products.length === 0 ? (
-        <p className="text-muted-foreground">No products found.</p>
+        <p className="rounded-lg border border-line bg-canvas p-8 text-center text-sm text-body">No products found.</p>
       ) : (
         <>
           <TableWrap>
-            <thead className="bg-muted/50">
+            <thead>
               <tr><Th>Product</Th><Th>Price</Th><Th>Sales</Th><Th>Status</Th><Th>Actions</Th></tr>
             </thead>
             <tbody>
               {products.map((p) => (
                 <tr key={p.id} className="border-t">
                   <Td>
-                    <span className="font-medium">{p.name}</span>
-                    <span className="block text-xs text-muted-foreground">{p.category} · {p.fileType}</span>
+                    <span className="font-semibold text-ink">{p.name}</span>
+                    <span className="block text-xs text-body">{p.category} · {p.fileType}</span>
                     {p.status === "rejected" && p.rejectionReason && (
                       <span className="mt-1 block text-xs text-destructive">Reason: {p.rejectionReason}</span>
                     )}
                   </Td>
-                  <Td>${p.price.toFixed(2)}</Td>
-                  <Td>{p.totalSales}</Td>
+                  <Td className="font-mono text-xs text-ink">${p.price.toFixed(2)}</Td>
+                  <Td className="font-mono text-xs text-ink">{p.totalSales}</Td>
                   <Td><StatusBadge status={p.status} /></Td>
                   <Td>
                     <div className="space-y-2">
@@ -157,7 +160,7 @@ export default function AdminProductsPage() {
                           placeholder="Rejection reason (required to reject)"
                           value={reasons[p.id] || ""}
                           onChange={(e) => setReasons((r) => ({ ...r, [p.id]: e.target.value }))}
-                          className="h-8"
+                          className="h-9"
                         />
                       )}
                     </div>

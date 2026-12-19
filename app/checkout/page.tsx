@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { authClient } from "@/lib/auth-client";
 import { apiGet, apiPost, errorMessage } from "@/lib/api";
+import { useCart } from "@/components/cart-context";
 import { Loading, ErrorBox } from "@/components/status";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,6 +23,7 @@ interface CouponResult {
 export default function CheckoutPage() {
   const router = useRouter();
   const { data: session, isPending } = authClient.useSession();
+  const cart = useCart();
 
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
@@ -103,10 +105,9 @@ export default function CheckoutPage() {
     }
   }
 
-  // Remove a single item from the cart (localStorage holds product ids).
+  // Remove a single item from the cart (the context owns the localStorage key).
   function removeFromCart(productId: string) {
-    const ids: string[] = JSON.parse(localStorage.getItem("cart") || "[]");
-    localStorage.setItem("cart", JSON.stringify(ids.filter((id) => id !== productId)));
+    cart.remove(productId);
     setProducts((list) => list.filter((p) => p.id !== productId));
     setCoupon(null); // totals changed — ask the user to re-apply the coupon
     toast.success("Removed from cart");
@@ -114,85 +115,149 @@ export default function CheckoutPage() {
 
   if (products.length === 0) {
     return (
-      <div className="mx-auto max-w-lg px-4 py-24 text-center">
-        <h1 className="text-2xl font-bold">Your cart is empty</h1>
-        <p className="mt-2 text-muted-foreground">Find something you love in the marketplace.</p>
-        <Link href="/explore" className="mt-6 inline-block rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground">
-          Explore products
-        </Link>
+      <div className="bg-canvas">
+      <div className="mx-auto max-w-lg px-4 py-52 text-center">
+        <div className="rounded-lg border border-line bg-card p-8">
+          <h1 className="font-heading text-2xl font-bold text-ink">
+            Your cart is empty
+          </h1>
+          <p className="mt-2 text-sm text-body">
+            Find something you love in the marketplace.
+          </p>
+          <Link
+            href="/explore"
+            className="mt-6 inline-flex h-11 items-center rounded-md bg-primary px-6 text-sm font-semibold text-primary-foreground transition hover:bg-primary-dark"
+          >
+            Explore products
+          </Link>
+        </div>
+      </div>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10">
-      <h1 className="text-3xl font-bold">Checkout</h1>
+    <div className="bg-canvas">
+    <div className="mx-auto max-w-6xl px-5 py-15 sm:px-8">
+      <h1 className="font-heading text-[clamp(1.75rem,3vw,2.25rem)] font-bold leading-tight text-ink">
+        Complete Your Purchase
+      </h1>
+      <p className="mt-2 max-w-2xl text-sm text-body">
+        Review your digital assets and pay securely with Stripe to unlock
+        instant private downloads.
+      </p>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_360px]">
+      <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         {/* Order summary */}
-        <div className="space-y-3">
-          <h2 className="font-semibold">Order summary</h2>
-          {products.map((p) => (
-            <div key={p.id} className="flex items-center justify-between gap-4 rounded-xl border bg-card p-4">
-              <div>
-                <Link href={`/products/${p.id}`} className="font-medium hover:text-primary">
-                  {p.name}
-                </Link>
-                <p className="text-sm text-muted-foreground">{p.category} · {p.fileType}</p>
+        <section className="rounded-lg border border-line bg-card p-6">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-heading text-2xl font-bold text-ink">
+              Order Summary
+            </h2>
+            <span className="font-mono text-xs text-body">
+              {products.length} items
+            </span>
+          </div>
+
+          <div className="mt-4">
+            {products.map((p, i) => (
+              <div
+                key={p.id}
+                className={`flex items-center justify-between gap-4 py-3 ${
+                  i > 0 ? "border-t border-line" : ""
+                }`}
+              >
+                <div className="min-w-0">
+                  <Link
+                    href={`/products/${p.id}`}
+                    className="break-words text-sm font-semibold text-ink transition hover:text-primary"
+                  >
+                    {p.name}
+                  </Link>
+                  <p className="mt-1 text-xs text-body">
+                    {p.category} · {p.fileType}
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-4">
+                  <span className="font-mono text-xs font-bold text-ink">
+                    ${(p.discountPercent > 0 ? p.price * (1 - p.discountPercent / 100) : p.price).toFixed(2)}
+                  </span>
+                  <button
+                    onClick={() => removeFromCart(p.id)}
+                    className="text-xs font-semibold text-crimson transition hover:underline"
+                  >
+                    Remove
+                  </button>
+                </div>
               </div>
-              <div className="flex items-center gap-3">
-                <span className="font-semibold">
-                  ${(p.discountPercent > 0 ? p.price * (1 - p.discountPercent / 100) : p.price).toFixed(2)}
-                </span>
-                <button
-                  onClick={() => removeFromCart(p.id)}
-                  className="text-sm text-destructive hover:underline"
-                >
-                  Remove
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        </section>
 
         {/* Payment panel */}
-        <div className="h-fit space-y-4 rounded-xl border bg-card p-5">
-          <h2 className="font-semibold">Payment</h2>
+        <section className="h-fit rounded-lg border border-line bg-card p-6">
+          <h2 className="font-heading text-2xl font-bold text-ink">Payment</h2>
 
           {/* Coupon */}
-          <div className="flex gap-2">
+          <div className="mt-4 flex gap-2">
             <Input
               value={code}
               onChange={(e) => setCode(e.target.value.toUpperCase())}
-              placeholder="Coupon code"
+              placeholder="Enter coupon code (try PIXEL10)"
               aria-label="Coupon code"
+              className="h-10 w-full min-w-0 rounded-md border border-line bg-card px-3 font-mono text-sm text-ink outline-none placeholder:text-placeholder focus:border-primary"
             />
-            <Button variant="outline" onClick={applyCoupon} disabled={couponBusy}>
+            <Button
+              variant="outline"
+              onClick={applyCoupon}
+              disabled={couponBusy}
+              className="shrink-0 border-line bg-card px-4 font-semibold text-ink hover:bg-canvas"
+            >
               {couponBusy ? "…" : "Apply"}
             </Button>
           </div>
           {coupon && (
-            <p className={`text-sm ${coupon.valid ? "text-green-600" : "text-destructive"}`}>
+            <p
+              className={`mt-3 text-sm ${
+                coupon.valid ? "text-primary" : "text-crimson"
+              }`}
+            >
               {coupon.valid ? `✓ ${coupon.message} (-$${coupon.discount.toFixed(2)})` : coupon.message}
             </p>
           )}
 
-          <dl className="space-y-2 border-t pt-4 text-sm">
-            <div className="flex justify-between"><dt className="text-muted-foreground">Subtotal</dt><dd>${subtotal.toFixed(2)}</dd></div>
-            <div className="flex justify-between"><dt className="text-muted-foreground">Discount</dt><dd>-${discount.toFixed(2)}</dd></div>
-            <div className="flex justify-between text-base font-bold"><dt>Total</dt><dd>${total.toFixed(2)}</dd></div>
+          {/* Totals */}
+          <dl className="mt-4 rounded-md bg-canvas p-4">
+            <div className="flex items-center justify-between py-2 text-sm text-body">
+              <dt>Subtotal</dt>
+              <dd className="font-mono text-xs text-body">${subtotal.toFixed(2)}</dd>
+            </div>
+            <div className="flex items-center justify-between py-2 text-sm text-primary">
+              <dt>Discount</dt>
+              <dd className="font-mono text-xs text-primary">-${discount.toFixed(2)}</dd>
+            </div>
+            <div className="mt-1 flex items-center justify-between border-t border-line pt-3 text-sm font-semibold text-ink">
+              <dt>Total</dt>
+              <dd className="font-mono text-sm font-bold text-ink">${total.toFixed(2)}</dd>
+            </div>
           </dl>
 
-          {placeError && <p className="text-sm text-destructive">{placeError}</p>}
+          {placeError && <p className="mt-3 text-sm text-crimson">{placeError}</p>}
 
-          <Button className="w-full" size="lg" onClick={placeOrder} disabled={placing}>
+          <Button
+            className="mt-4 h-11 w-full"
+            size="lg"
+            onClick={placeOrder}
+            disabled={placing}
+          >
             {placing ? "Redirecting to Stripe…" : `Pay $${total.toFixed(2)} with Stripe`}
           </Button>
-          <p className="text-center text-xs text-muted-foreground">
+          <p className="mt-3 text-center text-xs text-body">
             Payments are processed and verified by Stripe.
           </p>
-        </div>
+        </section>
       </div>
+    </div>
     </div>
   );
 }

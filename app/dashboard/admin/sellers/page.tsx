@@ -63,35 +63,39 @@ export default function AdminSellersPage() {
   }
 
   if (error) return <ErrorBox message={error} onRetry={() => setReload((r) => r + 1)} />;
-  if (apps.length === 0) return <p className="text-muted-foreground">No seller applications.</p>;
+  if (apps.length === 0)
+    return <p className="rounded-lg border border-line bg-canvas p-8 text-center text-sm text-body">No seller applications.</p>;
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold tracking-tight bg-gradient-to-r from-indigo-600 to-indigo-500 bg-clip-text text-transparent">Seller applications</h1>
+      <div>
+        <h1 className="font-heading text-2xl font-bold text-ink">Seller applications</h1>
+        <p className="mt-1 text-sm text-body">Approve new sellers or reject with a required reason.</p>
+      </div>
       <TableWrap>
-        <thead className="bg-muted/50">
+        <thead>
           <tr><Th>Applicant</Th><Th>Store</Th><Th>Status</Th><Th>Applied</Th><Th>Decision</Th></tr>
         </thead>
         <tbody>
           {apps.map((a) => (
             <tr key={a.id} className="border-t">
               <Td>
-                <span className="font-medium">{a.name}</span>
-                <span className="block text-xs text-muted-foreground">{a.email}</span>
+                <span className="font-semibold text-ink">{a.name}</span>
+                <span className="block font-mono text-xs text-body">{a.email}</span>
               </Td>
               <Td>
-                <span className="font-medium">{a.storeName}</span>
-                <span className="block max-w-[240px] text-xs text-muted-foreground">{a.storeDescription}</span>
+                <span className="font-semibold text-ink">{a.storeName}</span>
+                <span className="block max-w-[240px] text-xs text-body">{a.storeDescription}</span>
                 {a.status === "rejected" && a.rejectionReason && (
                   <span className="mt-1 block text-xs text-destructive">Rejected: {a.rejectionReason}</span>
                 )}
               </Td>
               <Td><StatusBadge status={a.status} /></Td>
-              <Td>{new Date(a.createdAt).toLocaleDateString()}</Td>
+              <Td className="font-mono text-xs">{new Date(a.createdAt).toLocaleDateString()}</Td>
               <Td>
                 {a.status === "pending" ? (
                   <div className="space-y-2">
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                       <Button size="sm" onClick={() => decide(a.id, "approved")}>Approve</Button>
                       <Button size="sm" variant="destructive" onClick={() => decide(a.id, "rejected")}>
                         Reject
@@ -101,11 +105,11 @@ export default function AdminSellersPage() {
                       placeholder="Rejection reason (required)"
                       value={reasons[a.id] || ""}
                       onChange={(e) => setReasons((r) => ({ ...r, [a.id]: e.target.value }))}
-                      className="h-8"
+                      className="h-9"
                     />
                   </div>
                 ) : (
-                  <span className="text-xs text-muted-foreground">Decided</span>
+                  <span className="font-mono text-xs text-body">Decided</span>
                 )}
               </Td>
             </tr>

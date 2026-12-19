@@ -21,6 +21,9 @@ const sorts = [
   { value: "newest", label: "Newest" },
 ];
 
+const fieldClass =
+  "h-10 w-full rounded-md border border-line bg-card px-3 text-sm text-ink outline-none transition focus:border-primary placeholder:text-placeholder";
+
 function ExploreContent() {
   const router = useRouter();
   const params = useSearchParams();
@@ -66,119 +69,187 @@ function ExploreContent() {
     };
   }, [params, reload]);
 
+  const total = data?.totalCount ?? 0;
+  const pageSize = 12;
+  const from = total === 0 ? 0 : (page - 1) * pageSize + 1;
+  const to = Math.min(page * pageSize, total);
+
   return (
-    <div className="mx-auto max-w-7xl space-y-8 px-4 py-10">
-      <div className="space-y-4">
-        <div>
-          <h1 className="text-3xl font-bold">Explore products</h1>
-          <p className="text-sm text-muted-foreground">
-            {data ? `${data.totalCount} product${data.totalCount === 1 ? "" : "s"} found` : "Search the whole marketplace"}
-          </p>
+    <div className="bg-canvas">
+      {/* Catalog header band */}
+      <section className="border-b border-line bg-canvas px-5 py-10 sm:px-8">
+        <div className="mx-auto flex max-w-7xl flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <h1 className="font-heading text-[clamp(1.75rem,3vw,2.25rem)] font-bold leading-tight text-ink">
+              Explore Products
+            </h1>
+            <p className="mt-2 max-w-xl text-sm text-body">
+              Browse approved digital assets by category, price range, rating, and file format.
+            </p>
+          </div>
+          <div className="w-full lg:max-w-md">
+            <SearchBar initial={search} />
+          </div>
         </div>
-        <SearchBar initial={search} />
-      </div>
+      </section>
 
-      {/* Filters */}
-      <div className="grid gap-3 rounded-xl border bg-card p-4 sm:grid-cols-2 lg:grid-cols-6">
-        <select
-          aria-label="Category"
-          value={category}
-          onChange={(e) => setParams({ category: e.target.value })}
-          className="h-10 rounded-md border bg-background px-3 text-sm"
-        >
-          {categories.map((c) => (
-            <option key={c} value={c}>{c || "All categories"}</option>
-          ))}
-        </select>
-        <select
-          aria-label="File type"
-          value={fileType}
-          onChange={(e) => setParams({ fileType: e.target.value })}
-          className="h-10 rounded-md border bg-background px-3 text-sm"
-        >
-          {fileTypes.map((f) => (
-            <option key={f} value={f}>{f || "Any file type"}</option>
-          ))}
-        </select>
-        <input
-          aria-label="Min price"
-          type="number"
-          min={0}
-          placeholder="Min $"
-          value={minPrice}
-          onChange={(e) => setParams({ minPrice: e.target.value }, true)}
-          onKeyDown={(e) => e.key === "Enter" && setParams({ minPrice: (e.target as HTMLInputElement).value })}
-          className="h-10 rounded-md border bg-background px-3 text-sm"
-        />
-        <input
-          aria-label="Max price"
-          type="number"
-          min={0}
-          placeholder="Max $"
-          value={maxPrice}
-          onChange={(e) => setParams({ maxPrice: e.target.value }, true)}
-          onKeyDown={(e) => e.key === "Enter" && setParams({ maxPrice: (e.target as HTMLInputElement).value })}
-          className="h-10 rounded-md border bg-background px-3 text-sm"
-        />
-        <select
-          aria-label="Minimum rating"
-          value={rating}
-          onChange={(e) => setParams({ rating: e.target.value })}
-          className="h-10 rounded-md border bg-background px-3 text-sm"
-        >
-          <option value="">Any rating</option>
-          <option value="3">3★ &amp; up</option>
-          <option value="4">4★ &amp; up</option>
-          <option value="4.5">4.5★ &amp; up</option>
-        </select>
-        <select
-          aria-label="Sort"
-          value={sort}
-          onChange={(e) => setParams({ sort: e.target.value })}
-          className="h-10 rounded-md border bg-background px-3 text-sm"
-        >
-          {sorts.map((s) => (
-            <option key={s.value} value={s.value}>{s.label}</option>
-          ))}
-        </select>
-      </div>
+      <div className="mx-auto max-w-7xl px-5 py-8 sm:px-8">
+        <div className="grid gap-6 lg:grid-cols-[284px_minmax(0,1fr)]">
+          {/* Filters sidebar */}
+          <aside className="h-fit rounded-lg border border-line bg-card p-5 lg:sticky lg:top-20">
+            <div className="flex items-center justify-between border-b border-line pb-3">
+              <h2 className="text-base font-bold text-ink">Filters</h2>
+              <button
+                onClick={() => router.push("/explore")}
+                className="text-xs font-semibold text-primary hover:underline"
+              >
+                Reset all
+              </button>
+            </div>
 
-      {error && <ErrorBox message={error} onRetry={() => setReload((r) => r + 1)} />}
-      {!error && !data && <Loading label="Loading products…" />}
+            <div className="mt-5 space-y-5">
+              <div>
+                <label htmlFor="f-category" className="mb-2 block text-xs font-semibold text-ink">
+                  Category
+                </label>
+                <select
+                  id="f-category"
+                  value={category}
+                  onChange={(e) => setParams({ category: e.target.value })}
+                  className={fieldClass}
+                >
+                  {categories.map((c) => (
+                    <option key={c} value={c}>{c || "All Categories"}</option>
+                  ))}
+                </select>
+              </div>
 
-      {data && data.products && data.products.length === 0 && (
-        <p className="py-16 text-center text-muted-foreground">No products match your filters.</p>
-      )}
+              <div>
+                <span className="mb-2 block text-xs font-semibold text-ink">Price Range ($)</span>
+                <div className="grid grid-cols-2 gap-3">
+                  <input
+                    aria-label="Minimum price"
+                    type="number"
+                    min={0}
+                    placeholder="Min"
+                    value={minPrice}
+                    onChange={(e) => setParams({ minPrice: e.target.value }, true)}
+                    onKeyDown={(e) => e.key === "Enter" && setParams({ minPrice: (e.target as HTMLInputElement).value })}
+                    className={`${fieldClass} font-mono text-xs`}
+                  />
+                  <input
+                    aria-label="Maximum price"
+                    type="number"
+                    min={0}
+                    placeholder="Max"
+                    value={maxPrice}
+                    onChange={(e) => setParams({ maxPrice: e.target.value }, true)}
+                    onKeyDown={(e) => e.key === "Enter" && setParams({ maxPrice: (e.target as HTMLInputElement).value })}
+                    className={`${fieldClass} font-mono text-xs`}
+                  />
+                </div>
+              </div>
 
-      {/* Results */}
-      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {data?.products?.map((p, i) => <ProductCard key={p.id} product={p} index={i} />)}
-      </div>
+              <div>
+                <label htmlFor="f-rating" className="mb-2 block text-xs font-semibold text-ink">
+                  Minimum Rating
+                </label>
+                <select
+                  id="f-rating"
+                  value={rating}
+                  onChange={(e) => setParams({ rating: e.target.value })}
+                  className={fieldClass}
+                >
+                  <option value="">Any Rating</option>
+                  <option value="3">3★ &amp; up</option>
+                  <option value="4">4★ &amp; up</option>
+                  <option value="4.5">4.5★ &amp; up</option>
+                </select>
+              </div>
 
-      {/* Pagination (same page/limit shape reused on admin dashboards) */}
-      {data && data.totalPages > 1 && (
-        <div className="flex items-center justify-center gap-2">
-          <button
-            disabled={page <= 1}
-            onClick={() => setParams({ page: String(page - 1) }, true)}
-            className="rounded-md border px-4 py-2 text-sm disabled:opacity-40"
-          >
-            Previous
-          </button>
-          <span className="px-2 text-sm text-muted-foreground">
-            Page {data.currentPage} of {data.totalPages}
-          </span>
-          <button
-            disabled={page >= data.totalPages}
-            onClick={() => setParams({ page: String(page + 1) }, true)}
-            className="rounded-md border px-4 py-2 text-sm disabled:opacity-40"
-          >
-            Next
-          </button>
+              <div>
+                <label htmlFor="f-file" className="mb-2 block text-xs font-semibold text-ink">
+                  File Type
+                </label>
+                <select
+                  id="f-file"
+                  value={fileType}
+                  onChange={(e) => setParams({ fileType: e.target.value })}
+                  className={fieldClass}
+                >
+                  {fileTypes.map((f) => (
+                    <option key={f} value={f}>{f || "All File Types"}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </aside>
+
+          {/* Results */}
+          <div className="min-w-0">
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
+              <p className="font-mono text-xs text-body">
+                {data
+                  ? `Showing ${from}–${to} of ${total} approved products · Page ${data.currentPage} of ${Math.max(data.totalPages, 1)}`
+                  : "Loading approved products…"}
+              </p>
+              <div className="flex items-center gap-2">
+                <label htmlFor="f-sort" className="text-xs font-semibold text-body">
+                  Sort by:
+                </label>
+                <select
+                  id="f-sort"
+                  value={sort}
+                  onChange={(e) => setParams({ sort: e.target.value })}
+                  className="h-9 rounded-md border border-line bg-card px-3 text-xs font-semibold text-ink outline-none transition focus:border-primary"
+                >
+                  {sorts.map((s) => (
+                    <option key={s.value} value={s.value}>{s.label}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {error && <ErrorBox message={error} onRetry={() => setReload((r) => r + 1)} />}
+            {!error && !data && <Loading label="Loading products…" />}
+
+            {data && data.products && data.products.length === 0 && (
+              <p className="py-16 text-center text-sm text-body">No products match your filters.</p>
+            )}
+
+            <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+              {data?.products?.map((p, i) => <ProductCard key={p.id} product={p} index={i} />)}
+            </div>
+
+            {/* Pagination (same page/limit shape reused on admin dashboards) */}
+            {data && data.totalPages > 1 && (
+              <div className="mt-8 flex items-center justify-center gap-3">
+                <button
+                  disabled={page <= 1}
+                  onClick={() => setParams({ page: String(page - 1) }, true)}
+                  className="rounded-md border border-line bg-card px-4 py-2 text-sm font-semibold text-ink transition hover:bg-canvas disabled:opacity-40"
+                >
+                  Previous
+                </button>
+                <span className="font-mono text-xs text-body">
+                  Page {data.currentPage} of {data.totalPages}
+                </span>
+                <button
+                  disabled={page >= data.totalPages}
+                  onClick={() => setParams({ page: String(page + 1) }, true)}
+                  className="rounded-md border border-line bg-card px-4 py-2 text-sm font-semibold text-ink transition hover:bg-canvas disabled:opacity-40"
+                >
+                  Next
+                </button>
+              </div>
+            )}
+
+            <div className="mt-10">
+              <AIRecommender />
+            </div>
+          </div>
         </div>
-      )}
-
-      <AIRecommender />
+      </div>
     </div>
   );
 }

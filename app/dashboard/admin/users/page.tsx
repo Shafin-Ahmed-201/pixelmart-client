@@ -63,26 +63,30 @@ export default function AdminUsersPage() {
   }
 
   if (error) return <ErrorBox message={error} onRetry={() => setReload((r) => r + 1)} />;
-  if (users.length === 0) return <p className="text-muted-foreground">No users found.</p>;
+  if (users.length === 0)
+    return <p className="rounded-lg border border-line bg-canvas p-8 text-center text-sm text-body">No users found.</p>;
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold tracking-tight bg-gradient-to-r from-indigo-600 to-indigo-500 bg-clip-text text-transparent">Users</h1>
+      <div>
+        <h1 className="font-heading text-2xl font-bold text-ink">Users</h1>
+        <p className="mt-1 text-sm text-body">Role &amp; access control for every account.</p>
+      </div>
       <TableWrap>
-        <thead className="bg-muted/50">
+        <thead>
           <tr><Th>Name</Th><Th>Email</Th><Th>Role</Th><Th>Status</Th><Th>Joined</Th><Th>Actions</Th></tr>
         </thead>
         <tbody>
           {users.map((u) => (
             <tr key={u.id} className="border-t">
-              <Td className="font-medium">{u.name}</Td>
-              <Td>{u.email}</Td>
+              <Td className="font-semibold text-ink">{u.name}</Td>
+              <Td className="font-mono text-xs">{u.email}</Td>
               <Td>
                 <select
                   aria-label={`Role for ${u.name}`}
                   value={u.role}
                   onChange={(e) => patch(u.id, { role: e.target.value })}
-                  className="h-8 rounded-md border bg-background px-2 text-sm"
+                  className="h-9 rounded-md border border-line bg-card px-2 text-sm text-ink"
                 >
                   <option value="buyer">buyer</option>
                   <option value="seller">seller</option>
@@ -94,13 +98,13 @@ export default function AdminUsersPage() {
                   aria-label={`Status for ${u.name}`}
                   value={u.status}
                   onChange={(e) => patch(u.id, { status: e.target.value })}
-                  className="h-8 rounded-md border bg-background px-2 text-sm"
+                  className="h-9 rounded-md border border-line bg-card px-2 text-sm text-ink"
                 >
                   <option value="active">active</option>
                   <option value="blocked">blocked</option>
                 </select>
               </Td>
-              <Td><StatusBadge status={u.status} /> <span className="ml-1 text-xs text-muted-foreground">{new Date(u.createdAt).toLocaleDateString()}</span></Td>
+              <Td><StatusBadge status={u.status} /> <span className="ml-1 font-mono text-xs text-body">{new Date(u.createdAt).toLocaleDateString()}</span></Td>
               <Td>
                 <Button variant="destructive" size="sm" onClick={() => remove(u.id)}>Delete</Button>
               </Td>

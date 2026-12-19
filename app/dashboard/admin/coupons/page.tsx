@@ -90,14 +90,17 @@ export default function AdminCouponsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold tracking-tight bg-gradient-to-r from-indigo-600 to-indigo-500 bg-clip-text text-transparent">Coupons</h1>
+      <div>
+        <h1 className="font-heading text-2xl font-bold text-ink">Coupons</h1>
+        <p className="mt-1 text-sm text-body">Create and manage discount codes for buyers.</p>
+      </div>
 
       {/* Create form */}
-      <form onSubmit={create} className="space-y-4 rounded-xl border bg-card p-5">
-        <h2 className="font-semibold">Create coupon</h2>
+      <form onSubmit={create} className="space-y-4 rounded-lg border border-line bg-card p-6">
+        <h2 className="text-base font-bold text-ink">Create coupon</h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           <div className="space-y-2">
-            <Label htmlFor="code">Code</Label>
+            <Label htmlFor="code" className="text-xs font-semibold text-ink">Code</Label>
             <Input
               id="code"
               required
@@ -107,19 +110,19 @@ export default function AdminCouponsPage() {
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="type">Type</Label>
+            <Label htmlFor="type" className="text-xs font-semibold text-ink">Type</Label>
             <select
               id="type"
               value={form.discountType}
               onChange={(e) => setForm({ ...form, discountType: e.target.value as "percentage" | "fixed" })}
-              className="h-9 w-full rounded-md border bg-background px-3 text-sm"
+              className="h-9 w-full rounded-md border border-line bg-card px-3 text-sm text-ink"
             >
               <option value="percentage">Percentage %</option>
               <option value="fixed">Fixed $</option>
             </select>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="value">Value</Label>
+            <Label htmlFor="value" className="text-xs font-semibold text-ink">Value</Label>
             <Input
               id="value"
               type="number"
@@ -130,7 +133,7 @@ export default function AdminCouponsPage() {
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="expires">Expires</Label>
+            <Label htmlFor="expires" className="text-xs font-semibold text-ink">Expires</Label>
             <Input
               id="expires"
               type="date"
@@ -139,7 +142,7 @@ export default function AdminCouponsPage() {
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="limit">Usage limit</Label>
+            <Label htmlFor="limit" className="text-xs font-semibold text-ink">Usage limit</Label>
             <Input
               id="limit"
               type="number"
@@ -151,25 +154,25 @@ export default function AdminCouponsPage() {
           </div>
         </div>
         {error && <p className="text-sm text-destructive">{error}</p>}
-        {message && <p className="text-sm text-green-600">{message}</p>}
+        {message && <p className="text-sm font-semibold text-primary">{message}</p>}
         <Button type="submit" disabled={busy}>{busy ? "Creating…" : "Create coupon"}</Button>
       </form>
 
       {/* List */}
       {coupons.length === 0 ? (
-        <p className="text-muted-foreground">No coupons yet.</p>
+        <p className="rounded-lg border border-line bg-canvas p-8 text-center text-sm text-body">No coupons yet.</p>
       ) : (
         <TableWrap>
-          <thead className="bg-muted/50">
+          <thead>
             <tr><Th>Code</Th><Th>Discount</Th><Th>Usage</Th><Th>Expires</Th><Th>Status</Th><Th>Actions</Th></tr>
           </thead>
           <tbody>
             {coupons.map((c) => (
               <tr key={c.code} className="border-t">
-                <Td className="font-mono font-medium">{c.code}</Td>
-                <Td>{c.discountType === "percentage" ? `${c.discountValue}%` : `$${c.discountValue}`}</Td>
-                <Td>{c.usedCount}{c.usageLimit ? ` / ${c.usageLimit}` : ""}</Td>
-                <Td>{c.expiresAt ? new Date(c.expiresAt).toLocaleDateString() : "Never"}</Td>
+                <Td className="font-mono text-xs font-semibold text-ink">{c.code}</Td>
+                <Td className="font-mono text-xs text-ink">{c.discountType === "percentage" ? `${c.discountValue}%` : `$${c.discountValue}`}</Td>
+                <Td className="font-mono text-xs">{c.usedCount}{c.usageLimit ? ` / ${c.usageLimit}` : ""}</Td>
+                <Td className="font-mono text-xs">{c.expiresAt ? new Date(c.expiresAt).toLocaleDateString() : "Never"}</Td>
                 <Td><StatusBadge status={c.isActive ? "active" : "blocked"} /></Td>
                 <Td>
                   <div className="flex gap-2">

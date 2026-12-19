@@ -47,7 +47,10 @@ export default function BuyerOverviewPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold tracking-tight bg-gradient-to-r from-indigo-600 to-indigo-500 bg-clip-text text-transparent">Welcome back</h1>
+      <div>
+        <h1 className="font-heading text-2xl font-bold text-ink">Welcome back</h1>
+        <p className="mt-1 text-sm text-body">Your purchases, downloads and reviews in one place.</p>
+      </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Total spent" value={`$${stats.totalSpent.toFixed(2)}`} />
@@ -57,30 +60,33 @@ export default function BuyerOverviewPage() {
       </div>
 
       <section>
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="font-semibold">Recent purchases</h2>
-          <Link href="/dashboard/buyer/orders" className="text-sm text-primary hover:underline">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-heading text-2xl font-bold text-ink">Recent purchases</h2>
+            <p className="mt-1 text-sm text-body">Your latest verified orders.</p>
+          </div>
+          <Link href="/dashboard/buyer/orders" className="text-sm font-semibold text-primary hover:underline">
             View all →
           </Link>
         </div>
         {orders.length === 0 ? (
-          <p className="rounded-xl border bg-card p-6 text-sm text-muted-foreground">
-            No orders yet — <Link href="/explore" className="text-primary hover:underline">start exploring</Link>.
+          <p className="rounded-lg border border-line bg-canvas p-8 text-center text-sm text-body">
+            No orders yet — <Link href="/explore" className="font-semibold text-primary hover:underline">start exploring</Link>.
           </p>
         ) : (
           <>
             <TableWrap>
-              <thead className="bg-muted/50">
+              <thead>
                 <tr><Th>Order</Th><Th>Items</Th><Th>Total</Th><Th>Status</Th><Th>Date</Th></tr>
               </thead>
               <tbody>
                 {orders.map((o) => (
                   <tr key={o.id} className="border-t">
-                    <Td>#{o.id.slice(-6)}</Td>
+                    <Td className="font-mono text-xs text-ink">#{o.id.slice(-6)}</Td>
                     <Td>{o.items.map((i) => i.name).join(", ")}</Td>
-                    <Td>${o.finalAmount.toFixed(2)}</Td>
+                    <Td className="font-mono text-xs text-ink">${o.finalAmount.toFixed(2)}</Td>
                     <Td><StatusBadge status={o.status} /></Td>
-                    <Td>{new Date(o.createdAt).toLocaleDateString()}</Td>
+                    <Td className="font-mono text-xs">{new Date(o.createdAt).toLocaleDateString()}</Td>
                   </tr>
                 ))}
               </tbody>

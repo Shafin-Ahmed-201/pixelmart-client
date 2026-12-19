@@ -36,13 +36,15 @@ export default function AIRecommender() {
   }
 
   return (
-    <section className="rounded-2xl border bg-gradient-to-br from-primary/10 to-background p-6 sm:p-8">
+    <section className="rounded-lg border border-line bg-shell p-6 sm:p-8">
       <div className="mx-auto max-w-3xl text-center">
-        <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
-          <Sparkles className="h-3.5 w-3.5" /> AI Recommender
+        <span className="inline-flex items-center gap-1.5 rounded-sm bg-mint px-3 py-1 font-mono text-xs font-medium text-primary">
+          <Sparkles className="h-3.5 w-3.5" /> AI RECOMMENDER
         </span>
-        <h2 className="mt-3 text-2xl font-bold sm:text-3xl">Not sure what you need? Ask the AI.</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
+        <h2 className="mt-3 font-heading text-2xl font-bold text-ink sm:text-3xl">
+          Not sure what you need? Ask the AI.
+        </h2>
+        <p className="mt-2 text-sm text-body">
           Describe your project and we&apos;ll pick matching products from our catalog.
         </p>
 
@@ -52,12 +54,12 @@ export default function AIRecommender() {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="e.g. minimalist landing page template for a coffee shop"
             aria-label="AI search query"
-            className="h-12 w-full rounded-full border bg-background px-5 text-sm outline-none ring-primary/40 focus:ring-2"
+            className="h-12 w-full rounded-md border border-line bg-card px-5 text-sm text-ink outline-none transition placeholder:text-placeholder focus:border-primary"
           />
           <button
             type="submit"
             disabled={loading}
-            className="h-12 shrink-0 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:opacity-60"
+            className="h-12 shrink-0 rounded-md bg-primary px-6 text-sm font-semibold text-primary-foreground transition hover:bg-primary-dark disabled:opacity-60"
           >
             {loading ? "Thinking…" : "Recommend"}
           </button>
@@ -73,10 +75,10 @@ export default function AIRecommender() {
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
-              className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4"
+              className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3"
             >
               {products.length === 0 ? (
-                <p className="col-span-full text-center text-sm text-muted-foreground">
+                <p className="col-span-full text-center text-sm text-body">
                   No matching products found — try a different description.
                 </p>
               ) : (

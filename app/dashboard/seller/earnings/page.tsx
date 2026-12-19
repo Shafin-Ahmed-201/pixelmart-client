@@ -36,26 +36,32 @@ export default function SellerEarningsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold tracking-tight bg-gradient-to-r from-indigo-600 to-indigo-500 bg-clip-text text-transparent">Earnings</h1>
+      <div>
+        <h1 className="font-heading text-2xl font-bold text-ink">Earnings</h1>
+        <p className="mt-1 text-sm text-body">Net revenue after the 10% platform fee, month by month.</p>
+      </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <StatCard label="Net earnings (90%)" value={`$${data.netEarnings.toFixed(2)}`} />
         <StatCard label="Platform fee (10%)" value={`$${data.commission.toFixed(2)}`} />
         <StatCard label="Units sold" value={data.unitsSold} hint={`${data.productCount} products`} />
       </div>
 
-      <section className="rounded-xl border bg-card p-5">
-        <h2 className="font-semibold">Last 6 months</h2>
+      <section className="rounded-lg border border-line bg-card p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-xl font-bold text-ink">Last 6 months</h2>
+          <span className="font-mono text-xs text-body">NET REVENUE</span>
+        </div>
         <div className="mt-6 flex h-48 items-end gap-3">
           {data.monthly.map((m) => (
             <div key={m.label} className="flex flex-1 flex-col items-center gap-2">
-              <span className="text-xs text-muted-foreground">${m.revenue.toFixed(0)}</span>
+              <span className="font-mono text-xs text-body">${m.revenue.toFixed(0)}</span>
               <div
-                className="w-full rounded-t-md bg-primary/80 transition-all"
+                className="w-full rounded-t-md bg-primary transition-all"
                 style={{ height: `${Math.max((m.revenue / max) * 100, 4)}%` }}
                 title={`${m.orders} orders`}
               />
-              <span className="text-xs text-muted-foreground">{m.label}</span>
+              <span className="font-mono text-xs text-body">{m.label}</span>
             </div>
           ))}
         </div>

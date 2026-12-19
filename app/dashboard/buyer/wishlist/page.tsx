@@ -26,9 +26,12 @@ export default function WishlistPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold tracking-tight bg-gradient-to-r from-indigo-600 to-indigo-500 bg-clip-text text-transparent">My wishlist</h1>
+      <div>
+        <h1 className="font-heading text-2xl font-bold text-ink">My wishlist</h1>
+        <p className="mt-1 text-sm text-body">Saved products you can come back to any time.</p>
+      </div>
       {products.length === 0 ? (
-        <p className="text-muted-foreground">Nothing saved yet — tap the heart on any product to save it.</p>
+        <p className="rounded-lg border border-line bg-canvas p-8 text-center text-sm text-body">Nothing saved yet — tap the heart on any product to save it.</p>
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {products.map((p, i) => (

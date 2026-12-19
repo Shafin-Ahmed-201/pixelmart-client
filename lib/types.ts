@@ -12,6 +12,7 @@ export interface Product {
   previewUrl: string;
   discountPercent: number;
   sellerId: string;
+  sellerName?: string; // display name, joined in by GET /api/products/:id
   status: string;
   rejectionReason?: string;
   totalSales: number;

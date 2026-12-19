@@ -47,33 +47,36 @@ export default function SellerProductsPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold tracking-tight bg-gradient-to-r from-indigo-600 to-indigo-500 bg-clip-text text-transparent">My products</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="font-heading text-2xl font-bold text-ink">My products</h1>
+          <p className="mt-1 text-sm text-body">Track approval status, sales, and Admin moderation feedback.</p>
+        </div>
         <LinkButton href="/dashboard/seller/products/new">Add product</LinkButton>
       </div>
 
       {products.length === 0 ? (
-        <p className="text-muted-foreground">You haven&apos;t created any products yet.</p>
+        <p className="rounded-lg border border-line bg-canvas p-8 text-center text-sm text-body">You haven&apos;t created any products yet.</p>
       ) : (
         <>
           <TableWrap>
-            <thead className="bg-muted/50">
+            <thead>
               <tr><Th>Product</Th><Th>Price</Th><Th>Sales</Th><Th>Rating</Th><Th>Status</Th><Th /></tr>
             </thead>
             <tbody>
               {products.map((p) => (
                 <tr key={p.id} className="border-t">
                   <Td>
-                    <span className="font-medium">{p.name}</span>
+                    <span className="font-semibold text-ink">{p.name}</span>
                     {p.status === "rejected" && p.rejectionReason && (
                       <span className="mt-1 block text-xs text-destructive">
                         Rejected: {p.rejectionReason}
                       </span>
                     )}
                   </Td>
-                  <Td>${p.price.toFixed(2)}</Td>
-                  <Td>{p.totalSales}</Td>
-                  <Td>{p.averageRating?.toFixed(1) || "—"}</Td>
+                  <Td className="font-mono text-xs text-ink">${p.price.toFixed(2)}</Td>
+                  <Td className="font-mono text-xs text-ink">{p.totalSales}</Td>
+                  <Td className="font-mono text-xs">{p.averageRating?.toFixed(1) || "—"}</Td>
                   <Td><StatusBadge status={p.status} /></Td>
                   <Td>
                     <Button variant="destructive" size="sm" onClick={() => remove(p.id)}>Delete</Button>
