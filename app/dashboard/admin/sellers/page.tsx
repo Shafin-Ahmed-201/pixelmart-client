@@ -6,7 +6,8 @@ import toast from "react-hot-toast";
 import { ErrorBox } from "@/components/status";
 import { StatusBadge, TableWrap, Td, Th, Pager } from "@/components/table-parts";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import ConfirmModal from "@/components/ConfirmModal";
 import { apiGet, apiPatch, errorMessage } from "@/lib/api";
 
 interface Application {
@@ -27,7 +28,12 @@ export default function AdminSellersPage() {
   const [totalPages, setTotalPages] = useState(1);
   const [error, setError] = useState("");
   const [reload, setReload] = useState(0);
-  const [reasons, setReasons] = useState<Record<string, string>>({});
+
+  // Decision dialogs (replaced the old inline confirm/ reason input).
+  const [approving, setApproving] = useState<Application | null>(null);
+  const [rejecting, setRejecting] = useState<Application | null>(null);
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -46,19 +52,47 @@ export default function AdminSellersPage() {
     };
   }, [page, reload]);
 
-  async function decide(id: string, status: "approved" | "rejected") {
-    if (status === "rejected" && !reasons[id]?.trim()) {
-      return toast.error("A rejection reason is required");
-    }
+  function askReject(a: Application) {
+    setReason("");
+    setRejecting(a);
+  }
+
+  async function approve() {
+    if (!approving) return;
+    setBusy(true);
     try {
-      await apiPatch(`/api/seller-applications/${id}`, {
-        status,
-        rejectionReason: status === "rejected" ? reasons[id] || "" : "",
+      await apiPatch(`/api/seller-applications/${approving.id}`, {
+        status: "approved",
+        rejectionReason: "",
       });
-      toast.success(status === "approved" ? "Seller approved — role updated to seller" : "Application rejected");
+      toast.success("Seller approved — role updated to seller");
+      setApproving(null);
       setReload((r) => r + 1);
     } catch (e) {
-      toast.error(errorMessage(e)); // e.g. "A rejection reason is required"
+      toast.error(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // Reject — the reason is typed in the modal and the confirm button stays
+  // disabled until it is filled in, so it can never be submitted empty.
+  async function confirmReject() {
+    const trimmed = reason.trim();
+    if (!rejecting || !trimmed) return toast.error("A rejection reason is required");
+    setBusy(true);
+    try {
+      await apiPatch(`/api/seller-applications/${rejecting.id}`, {
+        status: "rejected",
+        rejectionReason: trimmed,
+      });
+      toast.success("Application rejected");
+      setRejecting(null);
+      setReload((r) => r + 1);
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -94,19 +128,11 @@ export default function AdminSellersPage() {
               <Td className="font-mono text-xs">{new Date(a.createdAt).toLocaleDateString()}</Td>
               <Td>
                 {a.status === "pending" ? (
-                  <div className="space-y-2">
-                    <div className="flex flex-wrap gap-2">
-                      <Button size="sm" onClick={() => decide(a.id, "approved")}>Approve</Button>
-                      <Button size="sm" variant="destructive" onClick={() => decide(a.id, "rejected")}>
-                        Reject
-                      </Button>
-                    </div>
-                    <Input
-                      placeholder="Rejection reason (required)"
-                      value={reasons[a.id] || ""}
-                      onChange={(e) => setReasons((r) => ({ ...r, [a.id]: e.target.value }))}
-                      className="h-9"
-                    />
+                  <div className="flex flex-wrap gap-2">
+                    <Button size="sm" onClick={() => setApproving(a)}>Approve</Button>
+                    <Button size="sm" variant="destructive" onClick={() => askReject(a)}>
+                      Reject
+                    </Button>
                   </div>
                 ) : (
                   <span className="font-mono text-xs text-body">Decided</span>
@@ -117,6 +143,44 @@ export default function AdminSellersPage() {
         </tbody>
       </TableWrap>
       <Pager page={page} totalPages={totalPages} onChange={setPage} />
+
+      {/* Approve — grants the seller role */}
+      <ConfirmModal
+        isOpen={approving !== null}
+        title={`Approve ${approving?.name ?? ""}?`}
+        message="They become a verified seller and can start publishing products straight away."
+        confirmText="Approve"
+        isLoading={busy}
+        onConfirm={() => void approve()}
+        onCancel={() => setApproving(null)}
+      />
+
+      {/* Reject — required reason lives inside the modal */}
+      <ConfirmModal
+        isOpen={rejecting !== null}
+        title="Reject this application?"
+        message={`“${rejecting?.storeName ?? ""}” will be declined and the applicant sees your reason.`}
+        confirmText="Reject application"
+        variant="danger"
+        isLoading={busy}
+        confirmDisabled={!reason.trim()}
+        onConfirm={() => void confirmReject()}
+        onCancel={() => setRejecting(null)}
+      >
+        <label htmlFor="application-reason" className="mb-2 block text-xs font-semibold text-ink">
+          Rejection reason (required)
+        </label>
+        <Textarea
+          id="application-reason"
+          rows={3}
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+          placeholder="Why is this application being rejected?"
+        />
+        {!reason.trim() && (
+          <p className="mt-1.5 text-xs text-body">Type a reason to enable the button.</p>
+        )}
+      </ConfirmModal>
     </div>
   );
 }

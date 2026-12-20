@@ -6,7 +6,8 @@ import toast from "react-hot-toast";
 import { ErrorBox } from "@/components/status";
 import { StatusBadge, TableWrap, Td, Th, Pager } from "@/components/table-parts";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import ConfirmModal from "@/components/ConfirmModal";
 import { apiGet, apiPatch, apiDelete, errorMessage } from "@/lib/api";
 import type { Product } from "@/lib/types";
 
@@ -17,7 +18,14 @@ export default function AdminProductsPage() {
   const [error, setError] = useState("");
   const [reload, setReload] = useState(0);
   const [statusFilter, setStatusFilter] = useState("");
-  const [reasons, setReasons] = useState<Record<string, string>>({});
+
+  // Moderation dialogs (replaced the old window.confirm popups).
+  // "reject" collects its required reason inside the modal.
+  const [rejecting, setRejecting] = useState<Product | null>(null);
+  const [archiving, setArchiving] = useState<Product | null>(null);
+  const [deleting, setDeleting] = useState<Product | null>(null);
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -37,19 +45,39 @@ export default function AdminProductsPage() {
     };
   }, [page, reload, statusFilter]);
 
-  async function decide(id: string, status: "approved" | "rejected") {
-    if (status === "rejected" && !reasons[id]?.trim()) {
-      return toast.error("A rejection reason is required");
-    }
+  function askReject(p: Product) {
+    setReason("");
+    setRejecting(p);
+  }
+
+  async function approve(p: Product) {
     try {
-      await apiPatch(`/api/products/${id}`, {
-        status,
-        rejectionReason: status === "rejected" ? reasons[id] || "" : "",
-      });
-      toast.success(status === "approved" ? "Product approved" : "Product rejected");
+      await apiPatch(`/api/products/${p.id}`, { status: "approved", rejectionReason: "" });
+      toast.success("Product approved");
       setReload((r) => r + 1);
     } catch (e) {
-      toast.error(errorMessage(e)); // "A rejection reason is required"
+      toast.error(errorMessage(e));
+    }
+  }
+
+  // Reject — the reason is typed in the modal and the button stays disabled
+  // until it is filled in, so a rejection can never be sent without one.
+  async function confirmReject() {
+    const trimmed = reason.trim();
+    if (!rejecting || !trimmed) return toast.error("A rejection reason is required");
+    setBusy(true);
+    try {
+      await apiPatch(`/api/products/${rejecting.id}`, {
+        status: "rejected",
+        rejectionReason: trimmed,
+      });
+      toast.success("Product rejected");
+      setRejecting(null);
+      setReload((r) => r + 1);
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -66,24 +94,38 @@ export default function AdminProductsPage() {
   // Archive = suspend: the product disappears from the public catalog until restored.
   async function archive(p: Product) {
     const restoring = p.status === "suspended";
-    if (!restoring && !confirm("Archive this product?")) return;
+    setBusy(true);
     try {
       await apiPatch(`/api/products/${p.id}`, { status: restoring ? "approved" : "suspended" });
       toast.success(restoring ? "Product restored" : "Product archived");
+      setArchiving(null);
       setReload((r) => r + 1);
     } catch (e) {
       toast.error(errorMessage(e));
+    } finally {
+      setBusy(false);
     }
   }
 
-  async function remove(id: string) {
-    if (!confirm("Delete this product?")) return;
+  // Restoring is harmless and runs straight away; archiving asks first
+  // (exactly what the old confirm("Archive this product?") did).
+  function askArchive(p: Product) {
+    if (p.status === "suspended") void archive(p);
+    else setArchiving(p);
+  }
+
+  async function deleteProduct() {
+    if (!deleting) return;
+    setBusy(true);
     try {
-      await apiDelete(`/api/products/${id}`);
+      await apiDelete(`/api/products/${deleting.id}`);
       toast.success("Product deleted");
+      setDeleting(null);
       setReload((r) => r + 1);
     } catch (e) {
       toast.error(errorMessage(e));
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -138,31 +180,23 @@ export default function AdminProductsPage() {
                     <div className="space-y-2">
                       <div className="flex flex-wrap gap-2">
                         {p.status !== "approved" && (
-                          <Button size="sm" onClick={() => decide(p.id, "approved")}>Approve</Button>
+                          <Button size="sm" onClick={() => void approve(p)}>Approve</Button>
                         )}
                         {p.status !== "rejected" && (
-                          <Button size="sm" variant="destructive" onClick={() => decide(p.id, "rejected")}>
+                          <Button size="sm" variant="destructive" onClick={() => askReject(p)}>
                             Reject
                           </Button>
                         )}
                         <Button size="sm" variant="outline" onClick={() => toggleFeatured(p)}>
                           {p.featured ? "Unfeature" : "Feature"}
                         </Button>
-                        <Button size="sm" variant="outline" onClick={() => archive(p)}>
+                        <Button size="sm" variant="outline" onClick={() => askArchive(p)}>
                           {p.status === "suspended" ? "Restore" : "Archive"}
                         </Button>
-                        <Button size="sm" variant="outline" onClick={() => remove(p.id)}>
+                        <Button size="sm" variant="outline" onClick={() => setDeleting(p)}>
                           Delete
                         </Button>
                       </div>
-                      {p.status !== "rejected" && (
-                        <Input
-                          placeholder="Rejection reason (required to reject)"
-                          value={reasons[p.id] || ""}
-                          onChange={(e) => setReasons((r) => ({ ...r, [p.id]: e.target.value }))}
-                          className="h-9"
-                        />
-                      )}
                     </div>
                   </Td>
                 </tr>
@@ -172,6 +206,59 @@ export default function AdminProductsPage() {
           <Pager page={page} totalPages={totalPages} onChange={setPage} />
         </>
       )}
+
+      {/* Reject — required reason lives inside the modal */}
+      <ConfirmModal
+        isOpen={rejecting !== null}
+        title="Reject this product?"
+        message={`“${rejecting?.name ?? ""}” will be sent back to its seller together with your reason.`}
+        confirmText="Reject product"
+        variant="danger"
+        isLoading={busy}
+        confirmDisabled={!reason.trim()}
+        onConfirm={() => void confirmReject()}
+        onCancel={() => setRejecting(null)}
+      >
+        <label htmlFor="rejection-reason" className="mb-2 block text-xs font-semibold text-ink">
+          Rejection reason (required)
+        </label>
+        <Textarea
+          id="rejection-reason"
+          rows={3}
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+          placeholder="Why is this product being rejected?"
+        />
+        {!reason.trim() && (
+          <p className="mt-1.5 text-xs text-body">Type a reason to enable the button.</p>
+        )}
+      </ConfirmModal>
+
+      {/* Archive (hide from the catalog) */}
+      <ConfirmModal
+        isOpen={archiving !== null}
+        title="Archive this product?"
+        message="It will be hidden from the public catalog until you restore it."
+        confirmText="Archive"
+        variant="danger"
+        isLoading={busy}
+        onConfirm={() => {
+          if (archiving) void archive(archiving);
+        }}
+        onCancel={() => setArchiving(null)}
+      />
+
+      {/* Delete permanently */}
+      <ConfirmModal
+        isOpen={deleting !== null}
+        title="Delete this product?"
+        message={`“${deleting?.name ?? ""}” will be permanently deleted. This cannot be undone.`}
+        confirmText="Delete product"
+        variant="danger"
+        isLoading={busy}
+        onConfirm={() => void deleteProduct()}
+        onCancel={() => setDeleting(null)}
+      />
     </div>
   );
 }

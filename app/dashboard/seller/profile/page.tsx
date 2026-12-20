@@ -1,6 +1,6 @@
-// Seller profile — same shared form as the buyer profile.
-import ProfileForm from "@/components/profile-form";
+// Seller profile — same shared profile page as the buyer profile.
+import ProfilePage from "@/components/profile-page";
 
 export default function SellerProfilePage() {
-  return <ProfileForm />;
+  return <ProfilePage />;
 }

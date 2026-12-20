@@ -1,6 +1,6 @@
-// Buyer profile — shared form.
-import ProfileForm from "@/components/profile-form";
+// Buyer profile — shared profile page.
+import ProfilePage from "@/components/profile-page";
 
 export default function BuyerProfilePage() {
-  return <ProfileForm />;
+  return <ProfilePage />;
 }

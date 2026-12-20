@@ -13,6 +13,7 @@ import { useCart } from "@/components/cart-context";
 import { Loading, ErrorBox } from "@/components/status";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import ConfirmModal from "@/components/ConfirmModal";
 import type { Order, Product, Review } from "@/lib/types";
 
 export default function ProductDetailsPage() {
@@ -38,6 +39,12 @@ export default function ProductDetailsPage() {
   const [submitting, setSubmitting] = useState(false);
   const [hasPurchased, setHasPurchased] = useState(false);
   const [myReview, setMyReview] = useState<Review | null>(null);
+
+  // Confirmation dialogs (replaced the old window.confirm popups)
+  const [reviewConfirmOpen, setReviewConfirmOpen] = useState(false);
+  const [reviewBusy, setReviewBusy] = useState(false);
+  const [wishlistConfirmOpen, setWishlistConfirmOpen] = useState(false);
+  const [wishlistBusy, setWishlistBusy] = useState(false);
 
   const loadProduct = useCallback(() => {
     let alive = true;
@@ -97,11 +104,18 @@ export default function ProductDetailsPage() {
     router.push(`/login?next=${encodeURIComponent(nextPath)}`);
   }
 
-  async function toggleWishlist() {
+  // Removing from the wishlist asks first — adding stays a single click.
+  function toggleWishlist() {
     if (!user) {
       toast.error("Please log in to save products");
       return requireLogin(`/products/${id}`);
     }
+    if (saved) return setWishlistConfirmOpen(true);
+    void updateWishlist();
+  }
+
+  async function updateWishlist() {
+    setWishlistBusy(true);
     try {
       if (saved) {
         await apiDelete(`/api/users/me/wishlist/${id}`);
@@ -112,8 +126,11 @@ export default function ProductDetailsPage() {
         setSaved(true);
         toast.success("Added to wishlist");
       }
+      setWishlistConfirmOpen(false);
     } catch (err) {
       toast.error(errorMessage(err));
+    } finally {
+      setWishlistBusy(false);
     }
   }
 
@@ -158,16 +175,23 @@ export default function ProductDetailsPage() {
     }
   }
 
+  function askDeleteReview() {
+    if (myReview) setReviewConfirmOpen(true);
+  }
+
   async function deleteMyReview() {
     if (!myReview) return;
-    if (!confirm("Delete your review?")) return;
+    setReviewBusy(true);
     try {
       await apiDelete(`/api/reviews/${myReview.id}`);
       setMyReview(null);
       toast.success("Review deleted");
+      setReviewConfirmOpen(false);
       setReload((r) => r + 1);
     } catch (err) {
       toast.error(errorMessage(err));
+    } finally {
+      setReviewBusy(false);
     }
   }
 
@@ -489,7 +513,7 @@ export default function ProductDetailsPage() {
                       })}
                     </span>
                     {r.buyerId === user?.id && (
-                      <button onClick={deleteMyReview} className="text-xs font-semibold text-destructive hover:underline">
+                      <button onClick={askDeleteReview} className="text-xs font-semibold text-destructive hover:underline">
                         Delete my review
                       </button>
                     )}
@@ -548,6 +572,30 @@ export default function ProductDetailsPage() {
           </div>
         </div>
       </section>
+
+      {/* Delete my review */}
+      <ConfirmModal
+        isOpen={reviewConfirmOpen}
+        title="Delete your review?"
+        message="Your review and its rating will be permanently removed."
+        confirmText="Delete review"
+        variant="danger"
+        isLoading={reviewBusy}
+        onConfirm={() => void deleteMyReview()}
+        onCancel={() => setReviewConfirmOpen(false)}
+      />
+
+      {/* Remove from wishlist */}
+      <ConfirmModal
+        isOpen={wishlistConfirmOpen}
+        title="Remove from wishlist?"
+        message={`“${product.name}” will be removed from your wishlist. You can save it again at any time.`}
+        confirmText="Remove"
+        variant="danger"
+        isLoading={wishlistBusy}
+        onConfirm={() => void updateWishlist()}
+        onCancel={() => setWishlistConfirmOpen(false)}
+      />
     </div>
   );
 }

@@ -6,6 +6,7 @@ import toast from "react-hot-toast";
 import { ErrorBox } from "@/components/status";
 import { StatusBadge, TableWrap, Td, Th, Pager } from "@/components/table-parts";
 import { Button } from "@/components/ui/button";
+import ConfirmModal from "@/components/ConfirmModal";
 import { apiGet, apiPatch, apiDelete, errorMessage } from "@/lib/api";
 
 interface UserRow {
@@ -23,6 +24,11 @@ export default function AdminUsersPage() {
   const [totalPages, setTotalPages] = useState(1);
   const [error, setError] = useState("");
   const [reload, setReload] = useState(0);
+
+  // Confirmation dialogs (replaced the old window.confirm popup).
+  const [deleting, setDeleting] = useState<UserRow | null>(null);
+  const [statusChange, setStatusChange] = useState<{ user: UserRow; next: string } | null>(null);
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -51,20 +57,43 @@ export default function AdminUsersPage() {
     }
   }
 
-  async function remove(id: string) {
-    if (!confirm("Delete this user permanently?")) return;
+  async function deleteUser() {
+    if (!deleting) return;
+    setBusy(true);
     try {
-      await apiDelete(`/api/users/${id}`);
+      await apiDelete(`/api/users/${deleting.id}`);
       toast.success("User deleted");
+      setDeleting(null);
       setReload((r) => r + 1);
     } catch (e) {
       toast.error(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // Block / unblock asks first — the select only changes after you confirm.
+  async function confirmStatusChange() {
+    if (!statusChange) return;
+    setBusy(true);
+    try {
+      await apiPatch(`/api/users/${statusChange.user.id}`, { status: statusChange.next });
+      toast.success(statusChange.next === "blocked" ? "User blocked" : "User unblocked");
+      setStatusChange(null);
+      setReload((r) => r + 1);
+    } catch (e) {
+      toast.error(errorMessage(e)); // e.g. "Cannot block the last active admin"
+    } finally {
+      setBusy(false);
     }
   }
 
   if (error) return <ErrorBox message={error} onRetry={() => setReload((r) => r + 1)} />;
   if (users.length === 0)
     return <p className="rounded-lg border border-line bg-canvas p-8 text-center text-sm text-body">No users found.</p>;
+
+  const blocking = statusChange?.next === "blocked";
+  const targetName = statusChange?.user.name ?? "";
 
   return (
     <div className="space-y-4">
@@ -97,7 +126,7 @@ export default function AdminUsersPage() {
                 <select
                   aria-label={`Status for ${u.name}`}
                   value={u.status}
-                  onChange={(e) => patch(u.id, { status: e.target.value })}
+                  onChange={(e) => setStatusChange({ user: u, next: e.target.value })}
                   className="h-9 rounded-md border border-line bg-card px-2 text-sm text-ink"
                 >
                   <option value="active">active</option>
@@ -106,13 +135,41 @@ export default function AdminUsersPage() {
               </Td>
               <Td><StatusBadge status={u.status} /> <span className="ml-1 font-mono text-xs text-body">{new Date(u.createdAt).toLocaleDateString()}</span></Td>
               <Td>
-                <Button variant="destructive" size="sm" onClick={() => remove(u.id)}>Delete</Button>
+                <Button variant="destructive" size="sm" onClick={() => setDeleting(u)}>Delete</Button>
               </Td>
             </tr>
           ))}
         </tbody>
       </TableWrap>
       <Pager page={page} totalPages={totalPages} onChange={setPage} />
+
+      {/* Block / unblock confirmation */}
+      <ConfirmModal
+        isOpen={statusChange !== null}
+        title={blocking ? `Block ${targetName}?` : `Unblock ${targetName}?`}
+        message={
+          blocking
+            ? "Their account will be blocked and they will lose access to PixelMart until you unblock it."
+            : `${targetName} will be able to use PixelMart again.`
+        }
+        confirmText={blocking ? "Block user" : "Unblock user"}
+        variant={blocking ? "danger" : "default"}
+        isLoading={busy}
+        onConfirm={() => void confirmStatusChange()}
+        onCancel={() => setStatusChange(null)}
+      />
+
+      {/* Delete confirmation */}
+      <ConfirmModal
+        isOpen={deleting !== null}
+        title="Delete this user permanently?"
+        message={`${deleting?.name ?? ""} (${deleting?.email ?? ""}) and their account data will be removed. This cannot be undone.`}
+        confirmText="Delete user"
+        variant="danger"
+        isLoading={busy}
+        onConfirm={() => void deleteUser()}
+        onCancel={() => setDeleting(null)}
+      />
     </div>
   );
 }

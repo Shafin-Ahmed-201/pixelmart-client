@@ -21,13 +21,13 @@ function RegisterForm() {
   const [form, setForm] = useState({
     name: "",
     email: "",
-    image: "",
     password: "",
     confirm: "",
   });
 
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
 
@@ -65,7 +65,6 @@ function RegisterForm() {
         name: form.name,
         email: form.email,
         password: form.password,
-        image: form.image || undefined,
       });
 
       if (res.error) throw new Error(res.error.message || "Registration failed");
@@ -86,17 +85,24 @@ function RegisterForm() {
 
   async function google() {
     setError("");
+    setGoogleBusy(true);
 
     try {
       const res = await authClient.signIn.social({
         provider: "google",
-        callbackURL: next || "/dashboard/buyer",
+        // New Google accounts are buyers, so /dashboard sends them to the
+        // buyer portal; an existing seller/admin lands on their own area.
+        callbackURL: next || "/dashboard",
       });
 
       if (res.error) throw new Error(res.error.message || "Google sign-up failed");
+
+      // The browser is about to leave for Google, so the button stays disabled.
+      toast.success("Redirecting to Google…");
     } catch (err) {
       setError((err as Error).message);
       toast.error(errorMessage(err));
+      setGoogleBusy(false);
     }
   }
 
@@ -165,43 +171,6 @@ function RegisterForm() {
                 placeholder="you@example.com"
                 className={inputClass}
               />
-            </div>
-
-            {/* Profile image */}
-            <div>
-              <Label
-                htmlFor="image"
-                className="mb-2 block text-xs font-semibold text-ink"
-              >
-                Profile photo URL
-                <span className="font-normal text-placeholder"> (Optional)</span>
-              </Label>
-
-              <Input
-                id="image"
-                type="url"
-                value={form.image}
-                onChange={set("image")}
-                placeholder="https://example.com/photo.jpg"
-                className={inputClass}
-              />
-
-              {form.image && (
-                <div className="mt-2 flex items-center gap-3">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- user-supplied avatar URL preview */}
-                  <img
-                    src={form.image}
-                    alt="Profile preview"
-                    className="h-10 w-10 rounded-full border border-line object-cover"
-                    onError={(e) => {
-                      e.currentTarget.style.display = "none";
-                    }}
-                  />
-                  <span className="text-xs text-body">
-                    Profile image preview
-                  </span>
-                </div>
-              )}
             </div>
 
             {/* Password */}
@@ -313,14 +282,21 @@ function RegisterForm() {
                 variant="outline"
                 className="h-11 w-full border-line bg-card font-semibold text-ink hover:bg-canvas"
                 onClick={google}
+                disabled={googleBusy}
               >
-                <svg viewBox="0 0 48 48" className="mr-2 h-5 w-5">
-                  <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 3.11 13.22l7.98 6.19C13 13.72 18.1 9.5 24 9.5z" />
-                  <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.76 7.18l7.73 6C44.42 37.93 46.98 31.7 46.98 24.55z" />
-                  <path fill="#FBBC05" d="M11.09 28.59a14.4 14.4 0 0 1 0-9.18l-7.98-6.19a24 24 0 0 0 0 21.56l7.98-6.19z" />
-                  <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.91-5.8l-7.73-6c-2.15 1.45-4.89 2.3-8.18 2.3-5.9 0-11-4.22-12.91-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
-                </svg>
-                Continue with Google
+                {googleBusy ? (
+                  "Redirecting to Google…"
+                ) : (
+                  <span className="flex items-center gap-2">
+                    <svg viewBox="0 0 48 48" className="h-5 w-5">
+                      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 3.11 13.22l7.98 6.19C13 13.72 18.1 9.5 24 9.5z" />
+                      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.76 7.18l7.73 6C44.42 37.93 46.98 31.7 46.98 24.55z" />
+                      <path fill="#FBBC05" d="M11.09 28.59a14.4 14.4 0 0 1 0-9.18l-7.98-6.19a24 24 0 0 0 0 21.56l7.98-6.19z" />
+                      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.91-5.8l-7.73-6c-2.15 1.45-4.89 2.3-8.18 2.3-5.9 0-11-4.22-12.91-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+                    </svg>
+                    Continue with Google
+                  </span>
+                )}
               </Button>
             </>
           )}

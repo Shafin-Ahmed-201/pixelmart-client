@@ -75,10 +75,33 @@ export default function Navbar() {
   const [open, setOpen] = useState(false);
   const { count } = useCart();
 
-  const user = session?.user as { name?: string; image?: string; role?: string } | undefined;
+  const user = session?.user as
+    | { name?: string; email?: string; image?: string; role?: string }
+    | undefined;
   const role = user?.role || "buyer";
   const dashboardHref =
     role === "admin" ? "/dashboard/admin" : role === "seller" ? "/dashboard/seller" : "/dashboard/buyer";
+
+  // Avatar + name (Google photo when there is one, first letter otherwise).
+  // `nameClassName` lets each spot decide when the name has room to show.
+  function identity(nameClassName = "") {
+    if (!user) return null;
+    return (
+      <span className="flex min-w-0 items-center gap-2" title={user.name || user.email}>
+        <span className="grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-md border border-line bg-canvas font-mono text-xs font-bold text-primary">
+          {user.image ? (
+            // eslint-disable-next-line @next/next/no-img-element -- Google avatar URL
+            <img src={user.image} alt="" className="h-full w-full object-cover" />
+          ) : (
+            (user.name || user.email || "U").charAt(0).toUpperCase()
+          )}
+        </span>
+        <span className={`min-w-0 truncate text-sm font-semibold text-ink ${nameClassName}`}>
+          {user.name || user.email}
+        </span>
+      </span>
+    );
+  }
 
   async function handleLogout() {
     await authClient.signOut();
@@ -124,6 +147,7 @@ export default function Navbar() {
               <span className="text-sm text-body">…</span>
             ) : user ? (
               <>
+                {identity("hidden max-w-[8rem] xl:block")}
                 <LinkButton variant="ghost" href={dashboardHref} className="text-primary hover:bg-mint">
                   Dashboard
                 </LinkButton>
@@ -191,6 +215,7 @@ export default function Navbar() {
               {l.label}
             </Link>
           ))}
+          {user && <div className="flex items-center pt-2">{identity("flex-1")}</div>}
           <div className="flex gap-2 pt-2">
             {user ? (
               <>

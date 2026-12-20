@@ -6,6 +6,7 @@ import toast from "react-hot-toast";
 import { ErrorBox } from "@/components/status";
 import { TableWrap, Td, Th, Pager } from "@/components/table-parts";
 import { Button } from "@/components/ui/button";
+import ConfirmModal from "@/components/ConfirmModal";
 import { apiGet, apiDelete, errorMessage } from "@/lib/api";
 
 interface MyReview {
@@ -24,6 +25,10 @@ export default function BuyerReviewsPage() {
   const [error, setError] = useState("");
   const [reload, setReload] = useState(0);
 
+  // Delete confirmation (replaced the old window.confirm popup)
+  const [deleting, setDeleting] = useState<MyReview | null>(null);
+  const [busy, setBusy] = useState(false);
+
   useEffect(() => {
     let alive = true;
     setError("");
@@ -39,14 +44,18 @@ export default function BuyerReviewsPage() {
     };
   }, [page, reload]);
 
-  async function remove(id: string) {
-    if (!confirm("Delete this review?")) return;
+  async function remove() {
+    if (!deleting) return;
+    setBusy(true);
     try {
-      await apiDelete(`/api/reviews/${id}`);
+      await apiDelete(`/api/reviews/${deleting.id}`);
       toast.success("Review deleted");
+      setDeleting(null);
       setReload((r) => r + 1);
     } catch (e) {
       toast.error(errorMessage(e));
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -72,7 +81,7 @@ export default function BuyerReviewsPage() {
               <Td className="max-w-[280px]">{r.comment}</Td>
               <Td className="font-mono text-xs">{new Date(r.createdAt).toLocaleDateString()}</Td>
               <Td>
-                <Button variant="destructive" size="sm" onClick={() => remove(r.id)}>
+                <Button variant="destructive" size="sm" onClick={() => setDeleting(r)}>
                   Delete
                 </Button>
               </Td>
@@ -81,6 +90,18 @@ export default function BuyerReviewsPage() {
         </tbody>
       </TableWrap>
       <Pager page={page} totalPages={totalPages} onChange={setPage} />
+
+      {/* Delete confirmation */}
+      <ConfirmModal
+        isOpen={deleting !== null}
+        title="Delete this review?"
+        message={`Your review of “${deleting?.productName ?? ""}” will be permanently removed.`}
+        confirmText="Delete review"
+        variant="danger"
+        isLoading={busy}
+        onConfirm={() => void remove()}
+        onCancel={() => setDeleting(null)}
+      />
     </div>
   );
 }

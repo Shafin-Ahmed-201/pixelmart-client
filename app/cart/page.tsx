@@ -14,6 +14,7 @@ import { Loading, ErrorBox } from "@/components/status";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import LinkButton from "@/components/ui/link-button";
+import ConfirmModal from "@/components/ConfirmModal";
 import type { Product } from "@/lib/types";
 
 interface CouponResult {
@@ -40,6 +41,9 @@ export default function CartPage() {
   const [code, setCode] = useState("");
   const [coupon, setCoupon] = useState<CouponResult | null>(null);
   const [couponBusy, setCouponBusy] = useState(false);
+
+  // Remove confirmation (replaced the old window.confirm popup)
+  const [removingItem, setRemovingItem] = useState<Product | null>(null);
 
   // Load the full product record for every id in the cart.
   // Individual failures are skipped so one removed product can't break the page.
@@ -88,10 +92,12 @@ export default function CartPage() {
     }
   }
 
-  function removeItem(p: Product) {
-    cart.remove(p.id); // updates the navbar badge straight away
-    setProducts((list) => list.filter((x) => x.id !== p.id)); // no refetch flash
+  function removeItem() {
+    if (!removingItem) return;
+    cart.remove(removingItem.id); // updates the navbar badge straight away
+    setProducts((list) => list.filter((x) => x.id !== removingItem.id)); // no refetch flash
     setCoupon(null); // totals changed — ask the user to re-apply the coupon
+    setRemovingItem(null);
     toast.success("Removed from cart");
   }
 
@@ -212,7 +218,7 @@ export default function CartPage() {
                               </span>
                             )}
                             <button
-                              onClick={() => removeItem(p)}
+                              onClick={() => setRemovingItem(p)}
                               className="inline-flex h-9 items-center gap-1.5 rounded-md px-2 text-xs font-semibold text-crimson transition hover:bg-blush"
                             >
                               <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -323,6 +329,17 @@ export default function CartPage() {
           )}
         </div>
       </div>
+
+      {/* Remove confirmation */}
+      <ConfirmModal
+        isOpen={removingItem !== null}
+        title="Remove from cart?"
+        message={`“${removingItem?.name ?? ""}” will be removed from your cart. You can add it again at any time.`}
+        confirmText="Remove"
+        variant="danger"
+        onConfirm={removeItem}
+        onCancel={() => setRemovingItem(null)}
+      />
     </div>
   );
 }

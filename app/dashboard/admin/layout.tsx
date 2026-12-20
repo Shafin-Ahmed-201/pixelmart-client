@@ -1,5 +1,5 @@
 import DashboardLayout from "@/components/dashboard-layout";
-import { LayoutDashboard, Users, Store, Package, ShoppingCart, CreditCard, Tag, Star } from "lucide-react";
+import { LayoutDashboard, Users, Store, Package, ShoppingCart, CreditCard, Tag, Star, User } from "lucide-react";
 
 const links = [
   { href: "/dashboard/admin", label: "Overview", icon: <LayoutDashboard className="h-4 w-4" /> },
@@ -10,6 +10,7 @@ const links = [
   { href: "/dashboard/admin/payments", label: "Payments", icon: <CreditCard className="h-4 w-4" /> },
   { href: "/dashboard/admin/coupons", label: "Coupons", icon: <Tag className="h-4 w-4" /> },
   { href: "/dashboard/admin/reviews", label: "Reviews", icon: <Star className="h-4 w-4" /> },
+  { href: "/dashboard/admin/profile", label: "Profile", icon: <User className="h-4 w-4" /> },
 ];
 
 export default function AdminDashboardLayout({ children }: { children: React.ReactNode }) {

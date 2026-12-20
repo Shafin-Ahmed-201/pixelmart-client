@@ -3,7 +3,17 @@
 // Buyer overview — stats come from MongoDB aggregations (/api/dashboard/buyer).
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { Area, AreaChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import StatCard from "@/components/stat-card";
+import ChartCard, {
+  AXIS_LINE,
+  AXIS_TICK,
+  CHART_COLORS,
+  GRID_STROKE,
+  TOOLTIP_LABEL_STYLE,
+  TOOLTIP_STYLE,
+  money,
+} from "@/components/chart-card";
 import { Loading, ErrorBox } from "@/components/status";
 import { StatusBadge, TableWrap, Td, Th, Pager } from "@/components/table-parts";
 import { apiGet } from "@/lib/api";
@@ -14,6 +24,8 @@ interface BuyerStats {
   orderCount: number;
   reviewCount: number;
   wishlistCount: number;
+  monthlySpend: { label: string; amount: number }[];
+  purchasesByCategory: { name: string; value: number }[];
 }
 
 export default function BuyerOverviewPage() {
@@ -57,6 +69,67 @@ export default function BuyerOverviewPage() {
         <StatCard label="Orders" value={stats.orderCount} />
         <StatCard label="Reviews written" value={stats.reviewCount} />
         <StatCard label="Wishlist items" value={stats.wishlistCount} />
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <ChartCard
+          title="Monthly spending"
+          subtitle="Total spent on paid orders, last 6 months."
+          empty={!stats.monthlySpend.some((m) => m.amount > 0)}
+        >
+          <ResponsiveContainer width="100%" height={280}>
+            <AreaChart data={stats.monthlySpend} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+              <CartesianGrid stroke={GRID_STROKE} strokeDasharray="3 3" vertical={false} />
+              <XAxis dataKey="label" tick={AXIS_TICK} tickLine={false} axisLine={AXIS_LINE} />
+              <YAxis width={64} tick={AXIS_TICK} tickLine={false} axisLine={false} tickFormatter={money} />
+              <Tooltip
+                contentStyle={TOOLTIP_STYLE}
+                labelStyle={TOOLTIP_LABEL_STYLE}
+                cursor={{ stroke: GRID_STROKE }}
+                formatter={(value) => money(Number(value))}
+              />
+              <Area
+                type="monotone"
+                dataKey="amount"
+                name="Spent"
+                stroke="var(--primary)"
+                strokeWidth={2}
+                fill="var(--primary)"
+                fillOpacity={0.18}
+              />
+            </AreaChart>
+          </ResponsiveContainer>
+        </ChartCard>
+
+        <ChartCard
+          title="Purchases by category"
+          subtitle="Units bought per product category."
+          empty={stats.purchasesByCategory.length === 0}
+        >
+          <ResponsiveContainer width="100%" height={280}>
+            <PieChart>
+              <Pie
+                data={stats.purchasesByCategory}
+                dataKey="value"
+                nameKey="name"
+                innerRadius="42%"
+                outerRadius="72%"
+                paddingAngle={2}
+                stroke="var(--card)"
+              >
+                {stats.purchasesByCategory.map((entry, i) => (
+                  <Cell key={entry.name} fill={CHART_COLORS[i % CHART_COLORS.length]} />
+                ))}
+              </Pie>
+              <Tooltip contentStyle={TOOLTIP_STYLE} labelStyle={TOOLTIP_LABEL_STYLE} />
+              <Legend
+                itemSorter={null}
+                wrapperStyle={{ fontSize: 12 }}
+                labelStyle={{ color: "var(--body)", fontSize: 12 }}
+              />
+            </PieChart>
+          </ResponsiveContainer>
+        </ChartCard>
       </div>
 
       <section>

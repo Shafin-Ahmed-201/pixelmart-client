@@ -9,6 +9,10 @@ const db = client.db("pixelmartDB");
 // the same session cookies from the same database.
 export const auth = betterAuth({
   database: mongodbAdapter(db, { client }),
+  // Absolute origin of this app (localhost in dev, your domain in production).
+  // Better Auth builds the Google redirect/callback URLs from it, so callbacks
+  // work everywhere as long as BETTER_AUTH_URL matches the URL you visit.
+  baseURL: process.env.BETTER_AUTH_URL,
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 6, // extra rules (uppercase/lowercase) are checked on the register page
@@ -37,7 +41,9 @@ export const auth = betterAuth({
   databaseHooks: {
     user: {
       create: {
-        // The account registered with ADMIN_EMAIL automatically becomes the admin.
+        // Runs for EVERY new account — email/password AND "Continue with
+        // Google". So Google users are always created as buyer / active
+        // (never seller), except the single configured ADMIN_EMAIL.
         before: async (user) => ({
           data: {
             ...user,

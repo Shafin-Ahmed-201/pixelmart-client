@@ -8,6 +8,7 @@ import { TableWrap, Td, Th, StatusBadge } from "@/components/table-parts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import ConfirmModal from "@/components/ConfirmModal";
 import { apiGet, apiPost, apiPatch, apiDelete, errorMessage } from "@/lib/api";
 import type { Coupon } from "@/lib/types";
 
@@ -25,6 +26,10 @@ export default function AdminCouponsPage() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+
+  // Delete confirmation (replaces the old window.confirm popup)
+  const [deletingCode, setDeletingCode] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   async function load() {
     try {
@@ -74,14 +79,18 @@ export default function AdminCouponsPage() {
     }
   }
 
-  async function remove(code: string) {
-    if (!confirm(`Delete coupon ${code}?`)) return;
+  async function remove() {
+    if (!deletingCode) return;
+    setDeleting(true);
     try {
-      await apiDelete(`/api/coupons/${code}`);
-      toast.success(`Coupon ${code} deleted`);
+      await apiDelete(`/api/coupons/${deletingCode}`);
+      toast.success(`Coupon ${deletingCode} deleted`);
+      setDeletingCode(null);
       await load();
     } catch (err) {
       toast.error(errorMessage(err));
+    } finally {
+      setDeleting(false);
     }
   }
 
@@ -179,7 +188,7 @@ export default function AdminCouponsPage() {
                     <Button size="sm" variant="outline" onClick={() => void toggle(c)}>
                       {c.isActive ? "Disable" : "Enable"}
                     </Button>
-                    <Button size="sm" variant="destructive" onClick={() => void remove(c.code)}>
+                    <Button size="sm" variant="destructive" onClick={() => setDeletingCode(c.code)}>
                       Delete
                     </Button>
                   </div>
@@ -189,6 +198,18 @@ export default function AdminCouponsPage() {
           </tbody>
         </TableWrap>
       )}
+
+      {/* Delete confirmation */}
+      <ConfirmModal
+        isOpen={deletingCode !== null}
+        title="Delete this coupon?"
+        message={`Coupon ${deletingCode ?? ""} will be removed permanently. Anyone using it will no longer get the discount.`}
+        confirmText="Delete coupon"
+        variant="danger"
+        isLoading={deleting}
+        onConfirm={() => void remove()}
+        onCancel={() => setDeletingCode(null)}
+      />
     </div>
   );
 }

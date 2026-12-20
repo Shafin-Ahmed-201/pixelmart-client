@@ -5,7 +5,7 @@
 import Link from "next/link"
 import { useEffect, useState } from "react"
 import { motion } from "framer-motion"
-import { ArrowRight, BadgeCheck, Sparkles, Star } from "lucide-react"
+import { ArrowRight, ArrowUpRight, BadgeCheck, Sparkles, Star } from "lucide-react"
 import SearchBar from "@/components/search-bar"
 import ProductCard from "@/components/product-card"
 import { Loading, ErrorBox } from "@/components/status"
@@ -128,111 +128,204 @@ export default function HomePage() {
   // Four asset-type tiles for the hero mosaic, driven by real products.
   const mosaic = data.featured.slice(0, 4)
 
+  {/* Add this before return inside your component */}
+const galleryItems = mosaic.length
+  ? [...mosaic, ...mosaic, ...mosaic]
+  : [];
+
   return (
     <div>
       {/* Hero — asymmetric showcase: copy + search on the left, 2x2 asset mosaic on the right */}
-      <section className="border-b border-line bg-shell px-5 py-14 sm:px-8 lg:py-20">
-        <div className="mx-auto grid max-w-7xl items-center gap-12 lg:grid-cols-2 lg:gap-16">
-          <motion.div
-            initial={{ opacity: 0, x: -24 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.6 }}
-          >
-            <span className="inline-flex items-center gap-2 rounded-md bg-mint px-3 py-1.5">
-              <span className="h-2 w-2 bg-orange" aria-hidden="true" />
-              <span className="font-mono text-xs font-medium text-primary">
-                1,420+ VERIFIED DIGITAL ASSETS
-              </span>
-            </span>
 
-            <h1 className="mt-6 max-w-xl font-heading text-[clamp(2.25rem,5vw,3.25rem)] font-bold leading-[1.08] tracking-tight text-ink">
-              Production-Ready Assets Built by Independent Creators
-            </h1>
+{/* PixelMart Hero */}
+<section className="relative isolate min-h-[720px] overflow-hidden bg-shell px-5 pb-0 pt-16 text-ink transition-colors sm:px-8 sm:pt-20 lg:min-h-[780px]">
 
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-body">
-              Discover curated website templates, Figma UI kits, Next.js starter packages,
-              vector packs, and technical handbooks—ready for instant download.
-            </p>
+  {/* Background glow */}
+  <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+    <div className="absolute left-1/2 top-[-250px] h-[550px] w-[800px] -translate-x-1/2 rounded-full bg-primary/10 blur-[130px]" />
+    <div className="absolute bottom-0 left-1/4 h-80 w-80 rounded-full bg-primary/5 blur-[100px]" />
+  </div>
 
-            <div className="mt-8 max-w-xl">
-              <SearchBar />
-            </div>
+  {/* Main content */}
+  <motion.div
+    initial={{ opacity: 0, y: 25 }}
+    animate={{ opacity: 1, y: 0 }}
+    transition={{ duration: 0.7 }}
+    className="relative z-20 mx-auto flex max-w-4xl flex-col items-center text-center"
+  >
+    {/* Announcement */}
+    <Link
+      href="/explore"
+      className="mb-7 inline-flex items-center gap-2 rounded-full border border-line bg-card px-4 py-2 text-xs font-medium text-body shadow-sm transition hover:border-primary/50"
+    >
+      <span className="h-2 w-2 rounded-full bg-primary" />
+      Discover resources made by independent creators
+      <ArrowUpRight className="h-3.5 w-3.5" />
+    </Link>
 
-            {/* Popular search chips */}
-            <div className="mt-5 flex flex-wrap items-center gap-2">
-              <span className="mr-1 text-xs font-semibold text-body">Popular:</span>
-              {["UI Kits", "Next.js", "Icon Packs", "Pitch Decks"].map((item) => (
-                <Link
-                  key={item}
-                  href={`/explore?search=${encodeURIComponent(item)}`}
-                  className="rounded-sm bg-canvas px-3 py-1.5 font-mono text-xs text-ink transition hover:bg-mint hover:text-primary"
-                >
-                  {item}
-                </Link>
-              ))}
-            </div>
+    {/* Heading */}
+    <h1 className="max-w-4xl text-[clamp(2.8rem,7vw,5.5rem)] font-black leading-[0.98] tracking-[-0.055em] text-ink">
+      Everything you need
+      <span className="block">
+        to create{" "}
+        <span className="font-serif font-medium italic text-primary">
+          something great.
+        </span>
+      </span>
+    </h1>
 
-            {/* CTAs */}
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link
-                href="/explore"
-                className="inline-flex h-11 items-center gap-2 rounded-md bg-primary px-6 text-sm font-semibold text-primary-foreground transition hover:bg-primary-dark"
-              >
-                Explore Products
-                <ArrowRight className="h-[18px] w-[18px]" aria-hidden="true" />
-              </Link>
-              <Link
-                href="/become-a-seller"
-                className="inline-flex h-11 items-center gap-2 rounded-md border border-line bg-card px-6 text-sm font-semibold text-ink transition hover:bg-canvas"
-              >
-                Become a Seller
-              </Link>
-            </div>
-          </motion.div>
+    <p className="mt-6 max-w-xl text-sm leading-7 text-body sm:text-base">
+      Discover premium digital assets, creative templates, UI kits,
+      graphics and resources to turn your ideas into reality.
+    </p>
 
-          {/* Right column — 2x2 mosaic of asset types */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.7 }}
-            className="grid grid-cols-1 gap-4 sm:grid-cols-2"
-          >
-            {mosaic.map((p) => (
-              <Link
-                key={p.id}
-                href={`/products/${p.id}`}
-                className="group overflow-hidden rounded-lg border border-line bg-card"
-              >
-                <div className="aspect-[29/18] overflow-hidden bg-canvas">
-                  {p.thumbnail ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={p.thumbnail}
-                      alt={p.name}
-                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                    />
-                  ) : (
-                    <div className="grid h-full w-full place-items-center text-3xl font-bold text-primary/40">
-                      {p.name.charAt(0).toUpperCase()}
-                    </div>
-                  )}
+    {/* Search */}
+    <div className="mt-9 w-full max-w-[560px] rounded-2xl border border-line bg-card p-2 shadow-[0_15px_60px_rgba(0,0,0,0.08)] dark:shadow-[0_15px_60px_rgba(0,0,0,0.25)]">
+      <SearchBar />
+    </div>
+
+    {/* Popular searches */}
+    <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+      <span className="text-xs font-medium text-body">Popular:</span>
+      {["UI Kits", "Next.js", "Icon Packs", "Templates"].map((item) => (
+        <Link
+          key={item}
+          href={`/explore?search=${encodeURIComponent(item)}`}
+          className="text-xs font-medium text-body underline decoration-line underline-offset-4 transition hover:text-primary"
+        >
+          {item}
+        </Link>
+      ))}
+    </div>
+
+    {/* CTA */}
+    <div className="mt-7 flex flex-wrap justify-center gap-3">
+      <Link
+        href="/explore"
+        className="inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-6 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
+      >
+        Explore Marketplace
+        <ArrowUpRight className="h-4 w-4" />
+      </Link>
+
+      <Link
+        href="/become-a-seller"
+        className="inline-flex h-11 items-center gap-2 rounded-lg border border-line bg-card px-6 text-sm font-semibold text-ink transition hover:border-primary/50"
+      >
+        Become a Seller
+      </Link>
+    </div>
+  </motion.div>
+
+  {/* Product gallery background */}
+  <div className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-[330px] overflow-hidden sm:h-[370px]">
+
+    {/* Top fade: keeps the text readable */}
+    <div className="absolute inset-0 z-10 bg-gradient-to-b from-shell via-shell/50 to-transparent" />
+
+    {galleryItems.length > 0 ? (
+      <div className="flex flex-col gap-3 opacity-75 transition-opacity duration-500 hover:opacity-95">
+
+        {/* First gallery row */}
+        <motion.div
+          animate={{ x: ["0%", "-8%"] }}
+          transition={{
+            duration: 35,
+            repeat: Infinity,
+            repeatType: "reverse",
+            ease: "linear",
+          }}
+          className="flex w-max gap-3"
+        >
+          {galleryItems.slice(0, mosaic.length * 2).map((p, index) => (
+            <Link
+              key={`top-${p.id}-${index}`}
+              href={`/products/${p.id}`}
+              className="pointer-events-auto group relative h-[180px] w-[240px] shrink-0 overflow-hidden rounded-xl border border-line bg-card sm:h-[205px] sm:w-[290px]"
+            >
+              {p.thumbnail ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={p.thumbnail}
+                  alt={p.name}
+                  className="h-full w-full object-cover opacity-80 transition duration-700 group-hover:scale-105 group-hover:opacity-100"
+                />
+              ) : (
+                <div className="grid h-full place-items-center bg-canvas text-4xl font-bold text-primary/50">
+                  {p.name.charAt(0).toUpperCase()}
                 </div>
-                <div className="flex h-10 items-center justify-between gap-2 px-3">
-                  <span className="truncate text-xs font-semibold text-ink">{p.category}</span>
-                  <span className="shrink-0 font-mono text-xs text-primary">
-                    .{p.fileType?.toUpperCase() || "ZIP"}
-                  </span>
-                </div>
-              </Link>
-            ))}
-            {mosaic.length === 0 && (
-              <div className="grid aspect-[29/18] place-items-center rounded-lg border border-line bg-canvas font-mono text-xs text-body sm:col-span-2">
-                New assets loading…
+              )}
+
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-4 pt-12">
+                <p className="truncate text-sm font-semibold text-white">
+                  {p.name}
+                </p>
+                <p className="mt-1 text-[10px] text-white/70">
+                  {p.category} · {p.fileType?.toUpperCase() || "ZIP"}
+                </p>
               </div>
-            )}
-          </motion.div>
-        </div>
-      </section>
+            </Link>
+          ))}
+        </motion.div>
+
+        {/* Second gallery row */}
+        <motion.div
+          animate={{ x: ["-8%", "0%"] }}
+          transition={{
+            duration: 40,
+            repeat: Infinity,
+            repeatType: "reverse",
+            ease: "linear",
+          }}
+          className="flex w-max gap-3"
+        >
+          {galleryItems.slice(0, mosaic.length * 2).reverse().map((p, index) => (
+            <Link
+              key={`bottom-${p.id}-${index}`}
+              href={`/products/${p.id}`}
+              className="pointer-events-auto group relative h-[155px] w-[210px] shrink-0 overflow-hidden rounded-xl border border-line bg-card sm:h-[175px] sm:w-[260px]"
+            >
+              {p.thumbnail ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={p.thumbnail}
+                  alt={p.name}
+                  className="h-full w-full object-cover opacity-70 transition duration-700 group-hover:scale-105 group-hover:opacity-100"
+                />
+              ) : (
+                <div className="grid h-full place-items-center bg-canvas text-3xl font-bold text-primary/50">
+                  {p.name.charAt(0).toUpperCase()}
+                </div>
+              )}
+
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-3 pt-10">
+                <p className="truncate text-xs font-semibold text-white">
+                  {p.name}
+                </p>
+                <p className="mt-1 text-[10px] text-white/70">
+                  {p.category}
+                </p>
+              </div>
+            </Link>
+          ))}
+        </motion.div>
+      </div>
+    ) : (
+      <div className="grid h-full grid-cols-4 gap-3 px-3 opacity-30">
+        {Array.from({ length: 8 }).map((_, i) => (
+          <div
+            key={i}
+            className="rounded-xl border border-line bg-card"
+          />
+        ))}
+      </div>
+    )}
+  </div>
+
+  {/* Bottom gallery fade */}
+  <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-12 bg-gradient-to-t from-shell to-transparent" />
+</section>
+
 
       {/* AI-Powered Product Discovery Strip */}
       <section className="border-b border-line bg-canvas px-5 py-6 sm:px-8">

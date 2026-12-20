@@ -6,7 +6,8 @@ import toast from "react-hot-toast";
 import { ErrorBox } from "@/components/status";
 import { TableWrap, Td, Th, Pager } from "@/components/table-parts";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import ConfirmModal from "@/components/ConfirmModal";
 import { apiGet, apiDelete, errorMessage } from "@/lib/api";
 
 interface AdminReview {
@@ -25,7 +26,34 @@ export default function AdminReviewsPage() {
   const [totalPages, setTotalPages] = useState(1);
   const [error, setError] = useState("");
   const [reload, setReload] = useState(0);
-  const [reasons, setReasons] = useState<Record<string, string>>({});
+
+  // Removal dialog — the required reason is typed inside the modal.
+  const [removingId, setRemovingId] = useState<string | null>(null);
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  function askRemove(id: string) {
+    setReason("");
+    setRemovingId(id);
+  }
+
+  async function remove() {
+    const trimmed = reason.trim();
+    if (!trimmed) {
+      return toast.error("A moderation reason is required to remove a review");
+    }
+    setBusy(true);
+    try {
+      await apiDelete(`/api/reviews/${removingId}`, { reason: trimmed });
+      toast.success("Review removed");
+      setRemovingId(null);
+      setReload((r) => r + 1);
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   useEffect(() => {
     let alive = true;
@@ -41,21 +69,6 @@ export default function AdminReviewsPage() {
       alive = false;
     };
   }, [page, reload]);
-
-  async function remove(id: string) {
-    const reason = reasons[id]?.trim();
-    if (!reason) {
-      return toast.error("A moderation reason is required to remove a review");
-    }
-    if (!confirm("Remove this review?")) return;
-    try {
-      await apiDelete(`/api/reviews/${id}`, { reason });
-      toast.success("Review removed");
-      setReload((r) => r + 1);
-    } catch (e) {
-      toast.error(errorMessage(e));
-    }
-  }
 
   if (error) return <ErrorBox message={error} onRetry={() => setReload((r) => r + 1)} />;
   if (reviews.length === 0)
@@ -79,23 +92,42 @@ export default function AdminReviewsPage() {
               <Td className="max-w-[260px]">{r.comment || "—"}</Td>
               <Td className="font-mono text-xs">{new Date(r.createdAt).toLocaleDateString()}</Td>
               <Td>
-                <div className="space-y-2">
-                  <Input
-                    placeholder="Removal reason (required)"
-                    value={reasons[r.id] || ""}
-                    onChange={(e) => setReasons((x) => ({ ...x, [r.id]: e.target.value }))}
-                    className="h-9"
-                  />
-                  <Button size="sm" variant="destructive" onClick={() => void remove(r.id)}>
-                    Remove
-                  </Button>
-                </div>
+                <Button size="sm" variant="destructive" onClick={() => askRemove(r.id)}>
+                  Remove
+                </Button>
               </Td>
             </tr>
           ))}
         </tbody>
       </TableWrap>
       <Pager page={page} totalPages={totalPages} onChange={setPage} />
+
+      {/* Remove review — reason is required before the button unlocks */}
+      <ConfirmModal
+        isOpen={removingId !== null}
+        title="Remove this review?"
+        message="The review will be deleted for everyone. A moderation reason is required."
+        confirmText="Remove review"
+        variant="danger"
+        isLoading={busy}
+        confirmDisabled={!reason.trim()}
+        onConfirm={() => void remove()}
+        onCancel={() => setRemovingId(null)}
+      >
+        <label htmlFor="moderation-reason" className="mb-2 block text-xs font-semibold text-ink">
+          Moderation reason (required)
+        </label>
+        <Textarea
+          id="moderation-reason"
+          rows={3}
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+          placeholder="Why is this review being removed?"
+        />
+        {!reason.trim() && (
+          <p className="mt-1.5 text-xs text-body">Type a reason to enable the button.</p>
+        )}
+      </ConfirmModal>
     </div>
   );
 }

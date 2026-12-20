@@ -7,6 +7,7 @@ import { ErrorBox } from "@/components/status";
 import { StatusBadge, TableWrap, Td, Th, Pager } from "@/components/table-parts";
 import { Button } from "@/components/ui/button";
 import LinkButton from "@/components/ui/link-button";
+import ConfirmModal from "@/components/ConfirmModal";
 import { apiGet, apiDelete, errorMessage } from "@/lib/api";
 import type { Product } from "@/lib/types";
 
@@ -16,6 +17,10 @@ export default function SellerProductsPage() {
   const [totalPages, setTotalPages] = useState(1);
   const [error, setError] = useState("");
   const [reload, setReload] = useState(0);
+
+  // Delete confirmation (replaced the old window.confirm popup)
+  const [deleting, setDeleting] = useState<Product | null>(null);
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -32,14 +37,18 @@ export default function SellerProductsPage() {
     };
   }, [page, reload]);
 
-  async function remove(id: string) {
-    if (!confirm("Delete this product?")) return;
+  async function remove() {
+    if (!deleting) return;
+    setBusy(true);
     try {
-      await apiDelete(`/api/products/${id}`);
+      await apiDelete(`/api/products/${deleting.id}`);
       toast.success("Product deleted");
+      setDeleting(null);
       setReload((r) => r + 1);
     } catch (e) {
       toast.error(errorMessage(e));
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -79,7 +88,7 @@ export default function SellerProductsPage() {
                   <Td className="font-mono text-xs">{p.averageRating?.toFixed(1) || "—"}</Td>
                   <Td><StatusBadge status={p.status} /></Td>
                   <Td>
-                    <Button variant="destructive" size="sm" onClick={() => remove(p.id)}>Delete</Button>
+                    <Button variant="destructive" size="sm" onClick={() => setDeleting(p)}>Delete</Button>
                   </Td>
                 </tr>
               ))}
@@ -88,6 +97,18 @@ export default function SellerProductsPage() {
           <Pager page={page} totalPages={totalPages} onChange={setPage} />
         </>
       )}
+
+      {/* Delete confirmation */}
+      <ConfirmModal
+        isOpen={deleting !== null}
+        title="Delete this product?"
+        message={`“${deleting?.name ?? ""}” will be permanently deleted. This cannot be undone.`}
+        confirmText="Delete product"
+        variant="danger"
+        isLoading={busy}
+        onConfirm={() => void remove()}
+        onCancel={() => setDeleting(null)}
+      />
     </div>
   );
 }

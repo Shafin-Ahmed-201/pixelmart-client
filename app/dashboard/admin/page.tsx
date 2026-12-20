@@ -2,10 +2,37 @@
 
 // Admin overview — platform stats from aggregation pipelines.
 import { useEffect, useState } from "react";
+import {
+  Area,
+  AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Legend,
+  Line,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import StatCard from "@/components/stat-card";
+import ChartCard, {
+  AXIS_LINE,
+  AXIS_TICK,
+  CHART_COLORS,
+  GRID_STROKE,
+  TOOLTIP_LABEL_STYLE,
+  TOOLTIP_STYLE,
+  money,
+} from "@/components/chart-card";
 import { Loading, ErrorBox } from "@/components/status";
 import { StatusBadge, TableWrap, Td, Th } from "@/components/table-parts";
 import { apiGet } from "@/lib/api";
+
+const count = (v: number) => Number(v).toLocaleString("en-US");
 
 interface AdminStats {
   revenue: { gross: number; commission: number; sellerPayouts: number };
@@ -16,6 +43,8 @@ interface AdminStats {
   recentOrders: { id: string; buyerName: string; amount: number; status: string; createdAt: string }[];
   monthly: { label: string; revenue: number; orders: number }[];
   topProducts: { id: string; name: string; totalSales: number; price: number; averageRating: number }[];
+  monthlySignups: { label: string; count: number }[];
+  categoryDistribution: { name: string; value: number }[];
 }
 
 export default function AdminOverviewPage() {
@@ -35,8 +64,6 @@ export default function AdminOverviewPage() {
   if (error) return <ErrorBox message={error} />;
   if (!stats) return <Loading label="Loading platform stats…" />;
 
-  const max = Math.max(...stats.monthly.map((m) => m.revenue), 1);
-
   return (
     <div className="space-y-6">
       <div>
@@ -52,19 +79,37 @@ export default function AdminOverviewPage() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <section className="rounded-lg border border-line bg-card p-6">
-          <h2 className="text-xl font-bold text-ink">Monthly Platform Revenue</h2>
-          <p className="mt-1 text-sm text-body">Verified gross sales by month.</p>
-          <div className="mt-6 flex h-44 items-end gap-3">
-            {stats.monthly.map((m) => (
-              <div key={m.label} className="flex flex-1 flex-col items-center gap-2">
-                <span className="font-mono text-xs text-body">${m.revenue.toFixed(0)}</span>
-                <div className="w-full rounded-t-md bg-primary" style={{ height: `${Math.max((m.revenue / max) * 100, 4)}%` }} />
-                <span className="font-mono text-xs text-body">{m.label}</span>
-              </div>
-            ))}
-          </div>
-        </section>
+        <ChartCard
+          title="Monthly sales & revenue"
+          subtitle="Verified gross revenue and order count, last 6 months."
+          empty={!stats.monthly.some((m) => m.revenue > 0 || m.orders > 0)}
+        >
+          <ResponsiveContainer width="100%" height={280}>
+            <AreaChart data={stats.monthly} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+              <CartesianGrid stroke={GRID_STROKE} strokeDasharray="3 3" vertical={false} />
+              <XAxis dataKey="label" tick={AXIS_TICK} tickLine={false} axisLine={AXIS_LINE} />
+              <YAxis yAxisId="left" width={64} tick={AXIS_TICK} tickLine={false} axisLine={false} tickFormatter={money} />
+              <YAxis yAxisId="right" orientation="right" width={40} tick={AXIS_TICK} tickLine={false} axisLine={false} />
+              <Tooltip
+                contentStyle={TOOLTIP_STYLE}
+                labelStyle={TOOLTIP_LABEL_STYLE}
+                cursor={{ stroke: GRID_STROKE }}
+                formatter={(value, name) => (name === "Revenue" ? money(Number(value)) : count(Number(value)))}
+              />
+              <Area
+                yAxisId="left"
+                type="monotone"
+                dataKey="revenue"
+                name="Revenue"
+                stroke="var(--primary)"
+                strokeWidth={2}
+                fill="var(--primary)"
+                fillOpacity={0.18}
+              />
+              <Line yAxisId="right" type="monotone" dataKey="orders" name="Orders" stroke="var(--chart-5)" strokeWidth={2} />
+            </AreaChart>
+          </ResponsiveContainer>
+        </ChartCard>
 
         <section className="rounded-lg border border-line bg-card p-6">
           <h2 className="text-xl font-bold text-ink">Best-Selling Products</h2>
@@ -78,6 +123,54 @@ export default function AdminOverviewPage() {
             {stats.topProducts.length === 0 && <li className="py-2 text-sm text-body">No sales yet.</li>}
           </ul>
         </section>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <ChartCard
+          title="User registrations"
+          subtitle="New accounts created per month, last 6 months."
+          empty={!stats.monthlySignups.some((m) => m.count > 0)}
+        >
+          <ResponsiveContainer width="100%" height={280}>
+            <BarChart data={stats.monthlySignups} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+              <CartesianGrid stroke={GRID_STROKE} strokeDasharray="3 3" vertical={false} />
+              <XAxis dataKey="label" tick={AXIS_TICK} tickLine={false} axisLine={AXIS_LINE} />
+              <YAxis width={40} tick={AXIS_TICK} tickLine={false} axisLine={false} allowDecimals={false} />
+              <Tooltip contentStyle={TOOLTIP_STYLE} labelStyle={TOOLTIP_LABEL_STYLE} cursor={{ fill: GRID_STROKE }} />
+              <Bar dataKey="count" name="New users" fill="var(--primary)" radius={[4, 4, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </ChartCard>
+
+        <ChartCard
+          title="Product category distribution"
+          subtitle="How the whole catalog is spread across categories."
+          empty={stats.categoryDistribution.length === 0}
+        >
+          <ResponsiveContainer width="100%" height={280}>
+            <PieChart>
+              <Pie
+                data={stats.categoryDistribution}
+                dataKey="value"
+                nameKey="name"
+                innerRadius="42%"
+                outerRadius="72%"
+                paddingAngle={2}
+                stroke="var(--card)"
+              >
+                {stats.categoryDistribution.map((entry, i) => (
+                  <Cell key={entry.name} fill={CHART_COLORS[i % CHART_COLORS.length]} />
+                ))}
+              </Pie>
+              <Tooltip contentStyle={TOOLTIP_STYLE} labelStyle={TOOLTIP_LABEL_STYLE} />
+              <Legend
+                itemSorter={null}
+                wrapperStyle={{ fontSize: 12 }}
+                labelStyle={{ color: "var(--body)", fontSize: 12 }}
+              />
+            </PieChart>
+          </ResponsiveContainer>
+        </ChartCard>
       </div>
 
       <section>
