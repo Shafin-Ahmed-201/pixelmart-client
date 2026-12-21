@@ -158,8 +158,18 @@ Responses use `{ message }` for errors; auth uses the Better Auth session cookie
 
 ## Deployment
 
-- **API** — `api/vercel.json` deploys the Express app with `@vercel/node` (`index.js`). Set the same env vars as local; point `CLIENT_URL` at the deployed web origin.
-- **Web** — standard Next.js build (`npm run build`). Set `NEXT_PUBLIC_API_URL` to the deployed API URL and `BETTER_AUTH_URL` / `NEXT_PUBLIC_APP_URL` to the web origin.
+Both apps ship as **separate Vercel projects**. In production the browser only ever calls the **web** origin: `next.config.ts` proxies `/api/*` to the Express backend (`API_PROXY_URL`), so the Better Auth session cookie stays same-origin and protected routes authenticate.
+
+- **Web** — standard Next.js build (`npm run build`). Env:
+  - `API_PROXY_URL=https://your-api.vercel.app` — where `/api/*` is proxied to
+  - `BETTER_AUTH_URL=https://your-web.vercel.app` — must match the URL users visit
+  - `CLIENT_URL=https://your-web.vercel.app` (trusted origin) and `BETTER_AUTH_SECRET` — same value as the API project
+  - leave `NEXT_PUBLIC_API_URL` **unset** (it is only for local dev pointing at `http://localhost:5000`)
+  - plus `MONGODB_URI` and the Google/ImgBB keys from `.env`
+- **API** — deploy the `api/` folder as its own Vercel project (Node runtime, `src/index.js`). Env:
+  - `CLIENT_URL=https://your-web.vercel.app` — CORS allowlist + Better Auth trusted origin (comma-separate several origins)
+  - `BETTER_AUTH_URL=https://your-web.vercel.app` and `BETTER_AUTH_SECRET` — **identical to the web project**, so the session cookie name (`__Secure-better-auth.session_token` on HTTPS) and signature match
+  - `MONGODB_URI` (same database), `STRIPE_*`, `GEMINI_*`
 
 ## Notes
 
