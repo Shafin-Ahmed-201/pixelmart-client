@@ -4,12 +4,13 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ErrorBox } from "@/components/status";
+import { TableSkeleton } from "@/components/skeletons";
 import { StatusBadge, TableWrap, Td, Th, Pager } from "@/components/table-parts";
 import { apiGet } from "@/lib/api";
 import type { Order } from "@/lib/types";
 
 export default function BuyerOrdersPage() {
-  const [orders, setOrders] = useState<Order[]>([]);
+  const [orders, setOrders] = useState<Order[] | null>(null);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [error, setError] = useState("");
@@ -31,7 +32,9 @@ export default function BuyerOrdersPage() {
   }, [page, reload]);
 
   if (error) return <ErrorBox message={error} onRetry={() => setReload((r) => r + 1)} />;
-  if (orders.length === 0 && !error)
+  // `null` means "still fetching" — never flash the empty state before the first response.
+  if (orders === null) return <TableSkeleton rows={6} columns={6} />;
+  if (orders.length === 0)
     return <p className="rounded-lg border border-line bg-canvas p-8 text-center text-sm text-body">You have no orders yet.</p>;
 
   return (

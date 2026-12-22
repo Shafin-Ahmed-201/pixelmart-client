@@ -3,12 +3,12 @@
 // Reviews on my products — read-only (only admins can remove with a reason).
 import { useEffect, useState } from "react";
 import { ErrorBox } from "@/components/status";
+import { TableSkeleton } from "@/components/skeletons";
 import { TableWrap, Td, Th, Pager } from "@/components/table-parts";
 import { apiGet } from "@/lib/api";
 
 interface SellerReview {
   id: string;
-  productId: string;
   productName: string;
   rating: number;
   comment: string;
@@ -16,7 +16,7 @@ interface SellerReview {
 }
 
 export default function SellerReviewsPage() {
-  const [reviews, setReviews] = useState<SellerReview[]>([]);
+  const [reviews, setReviews] = useState<SellerReview[] | null>(null);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [error, setError] = useState("");
@@ -37,6 +37,8 @@ export default function SellerReviewsPage() {
   }, [page]);
 
   if (error) return <ErrorBox message={error} />;
+  // `null` means "still fetching" — never flash the empty state before the first response.
+  if (reviews === null) return <TableSkeleton rows={6} columns={4} />;
   if (reviews.length === 0)
     return <p className="rounded-lg border border-line bg-canvas p-8 text-center text-sm text-body">No reviews on your products yet.</p>;
 

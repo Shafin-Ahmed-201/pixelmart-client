@@ -14,7 +14,8 @@ import ChartCard, {
   TOOLTIP_STYLE,
   money,
 } from "@/components/chart-card";
-import { Loading, ErrorBox } from "@/components/status";
+import { ErrorBox } from "@/components/status";
+import { DashboardSkeleton } from "@/components/skeletons";
 import LinkButton from "@/components/ui/link-button";
 import { apiGet } from "@/lib/api";
 
@@ -53,7 +54,7 @@ export default function SellerOverviewPage() {
   }, []);
 
   if (error) return <ErrorBox message={error} />;
-  if (!stats) return <Loading label="Loading your seller dashboard…" />;
+  if (!stats) return <DashboardSkeleton />;
 
   // Slice data for the status donut, with friendly labels and theme colors.
   const statusData = stats.productStatuses.map((s) => ({

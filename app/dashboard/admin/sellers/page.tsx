@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { ErrorBox } from "@/components/status";
+import { TableSkeleton } from "@/components/skeletons";
 import { StatusBadge, TableWrap, Td, Th, Pager } from "@/components/table-parts";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -16,20 +17,19 @@ interface Application {
   email: string;
   storeName: string;
   storeDescription: string;
-  website: string;
   status: string;
   rejectionReason: string;
   createdAt: string;
 }
 
 export default function AdminSellersPage() {
-  const [apps, setApps] = useState<Application[]>([]);
+  const [apps, setApps] = useState<Application[] | null>(null);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [error, setError] = useState("");
   const [reload, setReload] = useState(0);
 
-  // Decision dialogs (replaced the old inline confirm/ reason input).
+  // Decision dialogs — reject collects its required reason inside the modal.
   const [approving, setApproving] = useState<Application | null>(null);
   const [rejecting, setRejecting] = useState<Application | null>(null);
   const [reason, setReason] = useState("");
@@ -97,6 +97,8 @@ export default function AdminSellersPage() {
   }
 
   if (error) return <ErrorBox message={error} onRetry={() => setReload((r) => r + 1)} />;
+  // `null` means "still fetching" — never flash the empty state before the first response.
+  if (apps === null) return <TableSkeleton rows={6} columns={5} />;
   if (apps.length === 0)
     return <p className="rounded-lg border border-line bg-canvas p-8 text-center text-sm text-body">No seller applications.</p>;
 

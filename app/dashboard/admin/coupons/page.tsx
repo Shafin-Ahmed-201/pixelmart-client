@@ -1,9 +1,10 @@
 "use client";
 
 // Coupons — admin CRUD (stored embedded in the settings document on the server).
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
-import { Loading, ErrorBox } from "@/components/status";
+import { ErrorBox } from "@/components/status";
+import { TableSkeleton } from "@/components/skeletons";
 import { TableWrap, Td, Th, StatusBadge } from "@/components/table-parts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,21 +28,28 @@ export default function AdminCouponsPage() {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
 
-  // Delete confirmation (replaces the old window.confirm popup)
+  // Delete confirmation dialog state.
   const [deletingCode, setDeletingCode] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
+
+  // Ignore responses that land after the page has been left.
+  const mounted = useRef(true);
 
   async function load() {
     try {
       const res = await apiGet<{ coupons: Coupon[] }>("/api/coupons");
-      setCoupons(res.coupons);
+      if (mounted.current) setCoupons(res.coupons);
     } catch (e) {
-      setError((e as Error).message);
+      if (mounted.current) setError((e as Error).message);
     }
   }
 
   useEffect(() => {
+    mounted.current = true;
     void load();
+    return () => {
+      mounted.current = false;
+    };
   }, []);
 
   async function create(e: React.FormEvent) {
@@ -94,8 +102,7 @@ export default function AdminCouponsPage() {
     }
   }
 
-  if (!coupons && !error) return <Loading label="Loading coupons…" />;
-  if (!coupons) return <ErrorBox message={error} onRetry={() => void load()} />;
+  if (!coupons && error) return <ErrorBox message={error} onRetry={() => void load()} />;
 
   return (
     <div className="space-y-6">
@@ -168,7 +175,9 @@ export default function AdminCouponsPage() {
       </form>
 
       {/* List */}
-      {coupons.length === 0 ? (
+      {!coupons ? (
+        <TableSkeleton rows={6} columns={6} />
+      ) : coupons.length === 0 ? (
         <p className="rounded-lg border border-line bg-canvas p-8 text-center text-sm text-body">No coupons yet.</p>
       ) : (
         <TableWrap>

@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { ErrorBox } from "@/components/status";
+import { TableSkeleton } from "@/components/skeletons";
 import { StatusBadge, TableWrap, Td, Th, Pager } from "@/components/table-parts";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -12,15 +13,14 @@ import { apiGet, apiPatch, apiDelete, errorMessage } from "@/lib/api";
 import type { Product } from "@/lib/types";
 
 export default function AdminProductsPage() {
-  const [products, setProducts] = useState<Product[]>([]);
+  const [products, setProducts] = useState<Product[] | null>(null);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [error, setError] = useState("");
   const [reload, setReload] = useState(0);
   const [statusFilter, setStatusFilter] = useState("");
 
-  // Moderation dialogs (replaced the old window.confirm popups).
-  // "reject" collects its required reason inside the modal.
+  // Moderation dialogs — "reject" collects its required reason inside the modal.
   const [rejecting, setRejecting] = useState<Product | null>(null);
   const [archiving, setArchiving] = useState<Product | null>(null);
   const [deleting, setDeleting] = useState<Product | null>(null);
@@ -107,8 +107,7 @@ export default function AdminProductsPage() {
     }
   }
 
-  // Restoring is harmless and runs straight away; archiving asks first
-  // (exactly what the old confirm("Archive this product?") did).
+  // Restoring is harmless and runs straight away; archiving asks first.
   function askArchive(p: Product) {
     if (p.status === "suspended") void archive(p);
     else setArchiving(p);
@@ -130,6 +129,8 @@ export default function AdminProductsPage() {
   }
 
   if (error) return <ErrorBox message={error} onRetry={() => setReload((r) => r + 1)} />;
+  // `null` means "still fetching" — never flash the empty state before the first response.
+  if (products === null) return <TableSkeleton rows={6} columns={5} />;
 
   return (
     <div className="space-y-4">

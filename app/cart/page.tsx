@@ -8,25 +8,21 @@ import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { ArrowRight, ShieldCheck, ShoppingCart, Tag, Trash2 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
-import { apiGet, apiPost, errorMessage } from "@/lib/api";
+import { apiGet } from "@/lib/api";
 import { useCart } from "@/components/cart-context";
 import { Loading, ErrorBox } from "@/components/status";
+import { CartSkeleton, OrderSummarySkeleton } from "@/components/skeletons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import LinkButton from "@/components/ui/link-button";
 import ConfirmModal from "@/components/ConfirmModal";
+import { validateCoupon, type CouponResult } from "@/lib/coupon";
+import { discountedPrice } from "@/lib/utils";
 import type { Product } from "@/lib/types";
-
-interface CouponResult {
-  valid: boolean;
-  message: string;
-  discount: number;
-}
 
 // Price after the creator's discountPercent, rounded the same way checkout rounds it.
 function lineTotal(p: Product) {
-  const price = p.discountPercent > 0 ? p.price * (1 - p.discountPercent / 100) : p.price;
-  return Math.round(price * 100) / 100;
+  return discountedPrice(p.price, p.discountPercent);
 }
 
 export default function CartPage() {
@@ -35,23 +31,25 @@ export default function CartPage() {
   const user = session?.user as { role?: string } | undefined;
 
   const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
   const [reload, setReload] = useState(0);
+  // Which cart contents we have already fetched — see `loading` below.
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
 
   const [code, setCode] = useState("");
   const [coupon, setCoupon] = useState<CouponResult | null>(null);
   const [couponBusy, setCouponBusy] = useState(false);
 
-  // Remove confirmation (replaced the old window.confirm popup)
+  // Remove confirmation dialog state.
   const [removingItem, setRemovingItem] = useState<Product | null>(null);
 
   // Load the full product record for every id in the cart.
   // Individual failures are skipped so one removed product can't break the page.
   useEffect(() => {
     let alive = true;
+    const key = `${reload}:${cart.ids.join(",")}`;
     if (cart.ids.length === 0) {
       setProducts([]);
-      setLoading(false);
+      setLoadedKey(key);
       return;
     }
     Promise.allSettled(cart.ids.map((id) => apiGet<{ product: Product }>(`/api/products/${id}`)))
@@ -60,12 +58,20 @@ export default function CartPage() {
         setProducts(results.flatMap((r) => (r.status === "fulfilled" ? [r.value.product] : [])));
       })
       .finally(() => {
-        if (alive) setLoading(false);
+        if (alive) setLoadedKey(key);
       });
     return () => {
       alive = false;
     };
   }, [cart.ids, reload]);
+
+  // The cart hydrates from localStorage AFTER the first render, so "no products"
+  // only means "the cart is empty" once we have fetched for the current ids.
+  // Keying the loading state on the cart contents (instead of a one-way flag
+  // that never resets) stops the empty/error state from flashing while the items
+  // are still on their way; the `products.length` guard keeps items already on
+  // screen during a background refetch.
+  const loading = loadedKey !== `${reload}:${cart.ids.join(",")}` && products.length === 0;
 
   if (isPending) return <Loading label="Checking your session…" />;
 
@@ -80,13 +86,7 @@ export default function CartPage() {
     if (!code.trim() || couponBusy) return;
     setCouponBusy(true);
     try {
-      const res = await apiPost<CouponResult>("/api/coupons/validate", { code: code.trim(), subtotal });
-      setCoupon(res);
-      if (res.valid) toast.success(`Coupon applied — you save $${res.discount.toFixed(2)}`);
-      else toast.error(res.message || "Invalid coupon");
-    } catch (err) {
-      setCoupon({ valid: false, message: (err as Error).message, discount: 0 });
-      toast.error(errorMessage(err));
+      setCoupon(await validateCoupon(code, subtotal));
     } finally {
       setCouponBusy(false);
     }
@@ -123,7 +123,10 @@ export default function CartPage() {
       <div className="px-5 py-10 sm:px-8">
         <div className="mx-auto max-w-7xl">
           {loading ? (
-            <Loading label="Loading your cart…" />
+            <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+              <CartSkeleton rows={3} />
+              <OrderSummarySkeleton />
+            </div>
           ) : nothingLoaded ? (
             <div className="mx-auto max-w-lg">
               <ErrorBox message="We couldn't load the products in your cart." onRetry={() => setReload((r) => r + 1)} />
@@ -174,7 +177,13 @@ export default function CartPage() {
                           <div className="aspect-[16/10] w-full">
                             {p.thumbnail ? (
                               // eslint-disable-next-line @next/next/no-img-element
-                              <img src={p.thumbnail} alt={p.name} className="h-full w-full object-cover" />
+                              <img
+                                src={p.thumbnail}
+                                alt={p.name}
+                                loading="lazy"
+                                decoding="async"
+                                className="h-full w-full object-cover"
+                              />
                             ) : (
                               <div className="grid h-full w-full place-items-center text-2xl font-bold text-primary/40">
                                 {p.name.charAt(0).toUpperCase()}

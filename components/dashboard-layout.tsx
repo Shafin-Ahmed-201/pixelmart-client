@@ -101,7 +101,13 @@ export default function DashboardLayout({
         <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-md border border-line bg-canvas font-mono text-sm font-bold text-primary">
           {user?.image ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={user.image} alt="" className="h-full w-full object-cover" />
+            <img
+              src={user.image}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              className="h-full w-full object-cover"
+            />
           ) : (
             (user?.name || user?.email || "U").charAt(0).toUpperCase()
           )}

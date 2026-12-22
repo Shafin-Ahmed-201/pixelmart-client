@@ -11,7 +11,7 @@ import { authClient } from "@/lib/auth-client";
 import { apiPost, apiDelete, errorMessage } from "@/lib/api";
 import ConfirmModal from "@/components/ConfirmModal";
 import type { Product } from "@/lib/types";
-import { cn } from "@/lib/utils";
+import { cn, discountedPrice } from "@/lib/utils";
 
 interface Props {
   product: Product;
@@ -27,10 +27,7 @@ export default function ProductCard({ product, inWishlist = false, onWishlistCha
   const [busy, setBusy] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
 
-  const finalPrice =
-    product.discountPercent > 0
-      ? Math.round(product.price * (1 - product.discountPercent / 100) * 100) / 100
-      : product.price;
+  const finalPrice = discountedPrice(product.price, product.discountPercent);
 
   // Removing from the wishlist asks first — saving stays a single click.
   function toggleWishlist(e: React.MouseEvent) {
@@ -90,6 +87,8 @@ export default function ProductCard({ product, inWishlist = false, onWishlistCha
               <img
                 src={product.thumbnail}
                 alt={product.name}
+                loading="lazy"
+                decoding="async"
                 className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
               />
             ) : (

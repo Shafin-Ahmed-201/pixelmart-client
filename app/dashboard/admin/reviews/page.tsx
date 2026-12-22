@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { ErrorBox } from "@/components/status";
+import { TableSkeleton } from "@/components/skeletons";
 import { TableWrap, Td, Th, Pager } from "@/components/table-parts";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -12,16 +13,14 @@ import { apiGet, apiDelete, errorMessage } from "@/lib/api";
 
 interface AdminReview {
   id: string;
-  productId: string;
   productName: string;
-  buyerId: string;
   rating: number;
   comment: string;
   createdAt: string;
 }
 
 export default function AdminReviewsPage() {
-  const [reviews, setReviews] = useState<AdminReview[]>([]);
+  const [reviews, setReviews] = useState<AdminReview[] | null>(null);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [error, setError] = useState("");
@@ -71,6 +70,8 @@ export default function AdminReviewsPage() {
   }, [page, reload]);
 
   if (error) return <ErrorBox message={error} onRetry={() => setReload((r) => r + 1)} />;
+  // `null` means "still fetching" — never flash the empty state before the first response.
+  if (reviews === null) return <TableSkeleton rows={6} columns={5} />;
   if (reviews.length === 0)
     return <p className="rounded-lg border border-line bg-canvas p-8 text-center text-sm text-body">No reviews yet.</p>;
 

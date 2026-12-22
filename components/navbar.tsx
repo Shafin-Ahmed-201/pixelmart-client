@@ -91,7 +91,13 @@ export default function Navbar() {
         <span className="grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-md border border-line bg-canvas font-mono text-xs font-bold text-primary">
           {user.image ? (
             // eslint-disable-next-line @next/next/no-img-element -- Google avatar URL
-            <img src={user.image} alt="" className="h-full w-full object-cover" />
+            <img
+              src={user.image}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              className="h-full w-full object-cover"
+            />
           ) : (
             (user.name || user.email || "U").charAt(0).toUpperCase()
           )}

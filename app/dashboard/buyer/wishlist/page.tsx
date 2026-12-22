@@ -3,7 +3,8 @@
 // Wishlist — saved approved products ($addToSet / $pull on the user document).
 import { useEffect, useState } from "react";
 import ProductCard from "@/components/product-card";
-import { Loading, ErrorBox } from "@/components/status";
+import { ErrorBox } from "@/components/status";
+import { ProductGridSkeleton } from "@/components/skeletons";
 import { apiGet } from "@/lib/api";
 import type { Product } from "@/lib/types";
 
@@ -22,7 +23,6 @@ export default function WishlistPage() {
   }, []);
 
   if (error) return <ErrorBox message={error} />;
-  if (!products) return <Loading label="Loading wishlist…" />;
 
   return (
     <div className="space-y-4">
@@ -30,7 +30,9 @@ export default function WishlistPage() {
         <h1 className="font-heading text-2xl font-bold text-ink">My wishlist</h1>
         <p className="mt-1 text-sm text-body">Saved products you can come back to any time.</p>
       </div>
-      {products.length === 0 ? (
+      {!products ? (
+        <ProductGridSkeleton count={6} className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3" />
+      ) : products.length === 0 ? (
         <p className="rounded-lg border border-line bg-canvas p-8 text-center text-sm text-body">Nothing saved yet — tap the heart on any product to save it.</p>
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">

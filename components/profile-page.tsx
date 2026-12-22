@@ -7,7 +7,8 @@ import { useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { Image as ImageIcon, Save, Upload, X } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
-import { Loading, ErrorBox } from "@/components/status";
+import { ErrorBox } from "@/components/status";
+import { ProfileSkeleton } from "@/components/skeletons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -127,7 +128,7 @@ export default function ProfilePage() {
     }
   }
 
-  if (!me && !error) return <Loading label="Loading profile…" />;
+  if (!me && !error) return <ProfileSkeleton />;
   if (!me) return <ErrorBox message={error} />;
 
   const roleLabel = me.role.charAt(0).toUpperCase() + me.role.slice(1); // Buyer / Seller / Admin
@@ -146,7 +147,13 @@ export default function ProfilePage() {
         <span className="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-full border border-line bg-canvas font-mono text-2xl font-bold text-primary">
           {me.image ? (
             // eslint-disable-next-line @next/next/no-img-element -- user uploaded avatar
-            <img src={me.image} alt="" className="h-full w-full object-cover" />
+            <img
+              src={me.image}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              className="h-full w-full object-cover"
+            />
           ) : (
             initial
           )}
@@ -239,6 +246,8 @@ export default function ProfilePage() {
                   <img
                     src={me.image}
                     alt="Profile photo preview"
+                    loading="lazy"
+                    decoding="async"
                     className="h-full w-full object-cover"
                   />
                 ) : (

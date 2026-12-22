@@ -10,15 +10,13 @@ import { authClient } from "@/lib/auth-client";
 import { apiGet, apiPost, errorMessage } from "@/lib/api";
 import { useCart } from "@/components/cart-context";
 import { Loading, ErrorBox } from "@/components/status";
+import { Skeleton } from "@/components/ui/skeleton";
+import { CartSkeleton, OrderSummarySkeleton } from "@/components/skeletons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { validateCoupon, type CouponResult } from "@/lib/coupon";
+import { discountedPrice } from "@/lib/utils";
 import type { Product } from "@/lib/types";
-
-interface CouponResult {
-  valid: boolean;
-  message: string;
-  discount: number;
-}
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -26,8 +24,9 @@ export default function CheckoutPage() {
   const cart = useCart();
 
   const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  // Which cart contents we have already fetched — see `loading` below.
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
 
   const [code, setCode] = useState("");
   const [coupon, setCoupon] = useState<CouponResult | null>(null);
@@ -41,32 +40,51 @@ export default function CheckoutPage() {
     if (!isPending && !session) router.replace(`/login?next=${encodeURIComponent("/checkout")}`);
   }, [isPending, session, router]);
 
-  // Load the cart (localStorage holds product ids).
+  // Load the cart products. The ids come from the cart context and the product
+  // endpoint is public, so this starts straight away instead of waiting for the
+  // session check to finish.
   useEffect(() => {
-    if (!session) return;
     let alive = true;
-    const ids: string[] = JSON.parse(localStorage.getItem("cart") || "[]");
-    if (ids.length === 0) {
-      setLoading(false);
+    const key = cart.ids.join(",");
+    if (cart.ids.length === 0) {
+      setProducts([]);
+      setLoadedKey(key);
       return;
     }
-    Promise.all(ids.map((id) => apiGet<{ product: Product }>(`/api/products/${id}`)))
+    Promise.all(cart.ids.map((id) => apiGet<{ product: Product }>(`/api/products/${id}`)))
       .then((results) => alive && setProducts(results.map((r) => r.product)))
       .catch((e) => alive && setError((e as Error).message))
-      .finally(() => alive && setLoading(false));
+      .finally(() => alive && setLoadedKey(key));
     return () => {
       alive = false;
     };
-  }, [session]);
+  }, [cart.ids]);
+
+  // The cart hydrates from localStorage after mount, so "no products" only means
+  // "empty" once we have fetched for the current ids. Keying `loading` on the
+  // cart contents (instead of a one-way flag) stops the empty state from
+  // flashing while the items are still on their way.
+  const loading = loadedKey !== cart.ids.join(",") && products.length === 0;
 
   if (isPending || !session) return <Loading label="Checking your session…" />;
-  if (loading) return <Loading label="Loading your cart…" />;
+  if (loading)
+    return (
+      <div className="bg-canvas">
+        <div className="mx-auto max-w-6xl px-5 py-15 sm:px-8">
+          <Skeleton className="h-9 w-72 max-w-full rounded-sm" />
+          <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+            <CartSkeleton rows={3} />
+            <OrderSummarySkeleton />
+          </div>
+        </div>
+      </div>
+    );
   if (error) return <div className="py-16"><ErrorBox message={error} /></div>;
 
-  const subtotal = products.reduce((sum, p) => {
-    const price = p.discountPercent > 0 ? p.price * (1 - p.discountPercent / 100) : p.price;
-    return sum + Math.round(price * 100) / 100;
-  }, 0);
+  const subtotal = products.reduce(
+    (sum, p) => sum + discountedPrice(p.price, p.discountPercent),
+    0
+  );
   const discount = coupon?.valid ? Math.min(coupon.discount, subtotal) : 0;
   const total = Math.max(Math.round((subtotal - discount) * 100) / 100, 0);
 
@@ -75,13 +93,7 @@ export default function CheckoutPage() {
     setCouponBusy(true);
     setPlaceError("");
     try {
-      const res = await apiPost<CouponResult>("/api/coupons/validate", { code: code.trim(), subtotal });
-      setCoupon(res);
-      if (res.valid) toast.success(`Coupon applied — you save $${res.discount.toFixed(2)}`);
-      else toast.error(res.message || "Invalid coupon");
-    } catch (e) {
-      setCoupon({ valid: false, message: (e as Error).message, discount: 0 });
-      toast.error(errorMessage(e));
+      setCoupon(await validateCoupon(code, subtotal));
     } finally {
       setCouponBusy(false);
     }
@@ -180,7 +192,7 @@ export default function CheckoutPage() {
                 </div>
                 <div className="flex shrink-0 items-center gap-4">
                   <span className="font-mono text-xs font-bold text-ink">
-                    ${(p.discountPercent > 0 ? p.price * (1 - p.discountPercent / 100) : p.price).toFixed(2)}
+                    ${discountedPrice(p.price, p.discountPercent).toFixed(2)}
                   </span>
                   <button
                     onClick={() => removeFromCart(p.id)}

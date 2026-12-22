@@ -19,6 +19,7 @@ import {
 
 import { authClient } from "@/lib/auth-client";
 import { Loading } from "@/components/status";
+import { FormSkeleton } from "@/components/skeletons";
 import { StatusBadge } from "@/components/table-parts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -86,7 +87,11 @@ export default function BecomeASellerPage() {
   }
 
   if (!loaded) {
-    return <Loading label="Loading your application…" />;
+    return (
+      <div className="mx-auto max-w-3xl px-5 py-16 sm:px-8">
+        <FormSkeleton fields={5} />
+      </div>
+    );
   }
 
   async function submit(e: React.FormEvent) {

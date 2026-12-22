@@ -3,13 +3,13 @@
 // Payments — verified Stripe transactions with the 10/90 split.
 import { useEffect, useState } from "react";
 import StatCard from "@/components/stat-card";
-import { Loading, ErrorBox } from "@/components/status";
+import { ErrorBox } from "@/components/status";
+import { ListPageSkeleton } from "@/components/skeletons";
 import { TableWrap, Td, Th, Pager } from "@/components/table-parts";
 import { apiGet } from "@/lib/api";
 
 interface Payment {
   id: string;
-  orderId: string;
   amount: number;
   commission: number;
   sellerEarnings: number;
@@ -40,7 +40,7 @@ export default function AdminPaymentsPage() {
   }, [page]);
 
   if (error) return <ErrorBox message={error} />;
-  if (!data) return <Loading label="Loading payments…" />;
+  if (!data) return <ListPageSkeleton stats={3} columns={5} />;
 
   return (
     <div className="space-y-4">

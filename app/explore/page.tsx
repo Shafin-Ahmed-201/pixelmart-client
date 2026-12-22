@@ -7,7 +7,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import SearchBar from "@/components/search-bar";
 import ProductCard from "@/components/product-card";
 import AIRecommender from "@/components/ai-recommender";
-import { Loading, ErrorBox } from "@/components/status";
+import { ErrorBox } from "@/components/status";
+import { ProductGridSkeleton, ExploreSkeleton } from "@/components/skeletons";
 import { apiGet } from "@/lib/api";
 import type { Paged, Product } from "@/lib/types";
 
@@ -18,7 +19,6 @@ const sorts = [
   { value: "price_asc", label: "Price: Low to High" },
   { value: "price_desc", label: "Price: High to Low" },
   { value: "best_selling", label: "Best Selling" },
-  { value: "newest", label: "Newest" },
 ];
 
 const fieldClass =
@@ -42,6 +42,15 @@ function ExploreContent() {
   const [error, setError] = useState("");
   const [reload, setReload] = useState(0);
 
+  // Price fields keep a local copy so typing doesn't push a new URL (and fire a
+  // fetch) on every keystroke — the URL updates once the user stops typing.
+  const [minPriceInput, setMinPriceInput] = useState(minPrice);
+  const [maxPriceInput, setMaxPriceInput] = useState(maxPrice);
+
+  // Stay in sync when the URL changes elsewhere (Reset all, back button).
+  useEffect(() => setMinPriceInput(minPrice), [minPrice]);
+  useEffect(() => setMaxPriceInput(maxPrice), [maxPrice]);
+
   // Merge a patch of filters into the URL (resetting to page 1 unless told otherwise).
   const setParams = useCallback(
     (patch: Record<string, string>, keepPage = false) => {
@@ -55,6 +64,16 @@ function ExploreContent() {
     },
     [params, router]
   );
+
+  // Debounced apply — the effect re-arms on every keystroke and only pushes
+  // the URL once nothing has changed for 450ms.
+  useEffect(() => {
+    if (minPriceInput === minPrice && maxPriceInput === maxPrice) return;
+    const timer = setTimeout(() => {
+      setParams({ minPrice: minPriceInput, maxPrice: maxPriceInput });
+    }, 450);
+    return () => clearTimeout(timer);
+  }, [minPriceInput, maxPriceInput, minPrice, maxPrice, setParams]);
 
   useEffect(() => {
     let alive = true;
@@ -132,9 +151,8 @@ function ExploreContent() {
                     type="number"
                     min={0}
                     placeholder="Min"
-                    value={minPrice}
-                    onChange={(e) => setParams({ minPrice: e.target.value }, true)}
-                    onKeyDown={(e) => e.key === "Enter" && setParams({ minPrice: (e.target as HTMLInputElement).value })}
+                    value={minPriceInput}
+                    onChange={(e) => setMinPriceInput(e.target.value)}
                     className={`${fieldClass} font-mono text-xs`}
                   />
                   <input
@@ -142,9 +160,8 @@ function ExploreContent() {
                     type="number"
                     min={0}
                     placeholder="Max"
-                    value={maxPrice}
-                    onChange={(e) => setParams({ maxPrice: e.target.value }, true)}
-                    onKeyDown={(e) => e.key === "Enter" && setParams({ maxPrice: (e.target as HTMLInputElement).value })}
+                    value={maxPriceInput}
+                    onChange={(e) => setMaxPriceInput(e.target.value)}
                     className={`${fieldClass} font-mono text-xs`}
                   />
                 </div>
@@ -211,15 +228,19 @@ function ExploreContent() {
             </div>
 
             {error && <ErrorBox message={error} onRetry={() => setReload((r) => r + 1)} />}
-            {!error && !data && <Loading label="Loading products…" />}
+            {!error && !data && (
+              <ProductGridSkeleton count={6} className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3" />
+            )}
 
             {data && data.products && data.products.length === 0 && (
               <p className="py-16 text-center text-sm text-body">No products match your filters.</p>
             )}
 
-            <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
-              {data?.products?.map((p, i) => <ProductCard key={p.id} product={p} index={i} />)}
-            </div>
+            {data && (
+              <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+                {data.products?.map((p, i) => <ProductCard key={p.id} product={p} index={i} />)}
+              </div>
+            )}
 
             {/* Pagination (same page/limit shape reused on admin dashboards) */}
             {data && data.totalPages > 1 && (
@@ -256,7 +277,7 @@ function ExploreContent() {
 
 export default function ExplorePage() {
   return (
-    <Suspense fallback={<Loading label="Loading explore…" />}>
+    <Suspense fallback={<ExploreSkeleton />}>
       <ExploreContent />
     </Suspense>
   );

@@ -14,7 +14,8 @@ import ChartCard, {
   TOOLTIP_STYLE,
   money,
 } from "@/components/chart-card";
-import { Loading, ErrorBox } from "@/components/status";
+import { ErrorBox } from "@/components/status";
+import { DashboardSkeleton, TableSkeleton } from "@/components/skeletons";
 import { StatusBadge, TableWrap, Td, Th, Pager } from "@/components/table-parts";
 import { apiGet } from "@/lib/api";
 import type { Order } from "@/lib/types";
@@ -30,32 +31,44 @@ interface BuyerStats {
 
 export default function BuyerOverviewPage() {
   const [stats, setStats] = useState<BuyerStats | null>(null);
+  const [statsError, setStatsError] = useState("");
   const [orders, setOrders] = useState<Order[]>([]);
+  const [ordersError, setOrdersError] = useState("");
+  const [ordersLoaded, setOrdersLoaded] = useState(false);
   const [page, setPage] = useState(1);
+  const [reload, setReload] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
-  const [error, setError] = useState("");
 
+  // Stats are static — load them once instead of on every page change.
   useEffect(() => {
     let alive = true;
-    setError("");
-    Promise.all([
-      apiGet<BuyerStats>("/api/dashboard/buyer"),
-      apiGet<{ orders: Order[]; totalPages: number }>(`/api/orders/me?page=${page}&limit=5`),
-    ])
-      .then(([s, o]) => {
-        if (!alive) return;
-        setStats(s);
-        setOrders(o.orders);
-        setTotalPages(o.totalPages);
-      })
-      .catch((e) => alive && setError((e as Error).message));
+    apiGet<BuyerStats>("/api/dashboard/buyer")
+      .then((s) => alive && setStats(s))
+      .catch((e) => alive && setStatsError((e as Error).message));
     return () => {
       alive = false;
     };
-  }, [page]);
+  }, []);
 
-  if (error) return <ErrorBox message={error} />;
-  if (!stats) return <Loading label="Loading your dashboard…" />;
+  // Only the recent-purchases table is paginated.
+  useEffect(() => {
+    let alive = true;
+    setOrdersError("");
+    apiGet<{ orders: Order[]; totalPages: number }>(`/api/orders/me?page=${page}&limit=5`)
+      .then((o) => {
+        if (!alive) return;
+        setOrders(o.orders);
+        setTotalPages(o.totalPages);
+        setOrdersLoaded(true);
+      })
+      .catch((e) => alive && setOrdersError((e as Error).message));
+    return () => {
+      alive = false;
+    };
+  }, [page, reload]);
+
+  if (statsError) return <ErrorBox message={statsError} />;
+  if (!stats) return <DashboardSkeleton />;
 
   return (
     <div className="space-y-6">
@@ -142,7 +155,11 @@ export default function BuyerOverviewPage() {
             View all →
           </Link>
         </div>
-        {orders.length === 0 ? (
+        {ordersError ? (
+          <ErrorBox message={ordersError} onRetry={() => setReload((r) => r + 1)} />
+        ) : !ordersLoaded ? (
+          <TableSkeleton rows={5} columns={5} />
+        ) : orders.length === 0 ? (
           <p className="rounded-lg border border-line bg-canvas p-8 text-center text-sm text-body">
             No orders yet — <Link href="/explore" className="font-semibold text-primary hover:underline">start exploring</Link>.
           </p>

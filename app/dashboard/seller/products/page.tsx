@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { ErrorBox } from "@/components/status";
+import { TableSkeleton } from "@/components/skeletons";
 import { StatusBadge, TableWrap, Td, Th, Pager } from "@/components/table-parts";
 import { Button } from "@/components/ui/button";
 import LinkButton from "@/components/ui/link-button";
@@ -12,13 +13,13 @@ import { apiGet, apiDelete, errorMessage } from "@/lib/api";
 import type { Product } from "@/lib/types";
 
 export default function SellerProductsPage() {
-  const [products, setProducts] = useState<Product[]>([]);
+  const [products, setProducts] = useState<Product[] | null>(null);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [error, setError] = useState("");
   const [reload, setReload] = useState(0);
 
-  // Delete confirmation (replaced the old window.confirm popup)
+  // Delete confirmation dialog state.
   const [deleting, setDeleting] = useState<Product | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -64,7 +65,10 @@ export default function SellerProductsPage() {
         <LinkButton href="/dashboard/seller/products/new">Add product</LinkButton>
       </div>
 
-      {products.length === 0 ? (
+      {/* `null` means "still fetching" — never flash the empty state early. */}
+      {products === null ? (
+        <TableSkeleton rows={6} columns={6} />
+      ) : products.length === 0 ? (
         <p className="rounded-lg border border-line bg-canvas p-8 text-center text-sm text-body">You haven&apos;t created any products yet.</p>
       ) : (
         <>

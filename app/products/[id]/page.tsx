@@ -10,11 +10,13 @@ import { Heart, Star, ShoppingCart, Zap, ShieldCheck, ArrowLeft, Download } from
 import { authClient } from "@/lib/auth-client";
 import { apiGet, apiPost, apiDelete, errorMessage } from "@/lib/api";
 import { useCart } from "@/components/cart-context";
-import { Loading, ErrorBox } from "@/components/status";
+import { ErrorBox } from "@/components/status";
+import { ProductDetailSkeleton } from "@/components/skeletons";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import ConfirmModal from "@/components/ConfirmModal";
 import type { Order, Product, Review } from "@/lib/types";
+import { discountedPrice } from "@/lib/utils";
 
 export default function ProductDetailsPage() {
   const params = useParams<{ id: string }>();
@@ -40,7 +42,7 @@ export default function ProductDetailsPage() {
   const [hasPurchased, setHasPurchased] = useState(false);
   const [myReview, setMyReview] = useState<Review | null>(null);
 
-  // Confirmation dialogs (replaced the old window.confirm popups)
+  // Confirmation dialogs for the destructive actions below.
   const [reviewConfirmOpen, setReviewConfirmOpen] = useState(false);
   const [reviewBusy, setReviewBusy] = useState(false);
   const [wishlistConfirmOpen, setWishlistConfirmOpen] = useState(false);
@@ -83,14 +85,14 @@ export default function ProductDetailsPage() {
         const [wish, orders, mine] = await Promise.all([
           apiGet<{ products: Product[] }>("/api/users/me/wishlist"),
           apiGet<{ orders: Order[] }>("/api/orders/me?limit=50"),
-          apiGet<{ reviews: Review[] }>(`/api/reviews/product/${id}?limit=50`),
+          apiGet<{ reviews: Review[] }>(`/api/reviews/mine?productId=${id}`),
         ]);
         if (!alive) return;
         setSaved(wish.products.some((p) => p.id === id));
         setHasPurchased(
           orders.orders.some((o) => o.status === "paid" && o.items.some((it) => it.productId === id))
         );
-        setMyReview(mine.reviews.find((r) => r.buyerId === user.id) || null);
+        setMyReview(mine.reviews[0] || null);
       } catch {
         // Silent — these are nice-to-haves; the page still works.
       }
@@ -196,12 +198,9 @@ export default function ProductDetailsPage() {
   }
 
   if (error) return <div className="py-16"><ErrorBox message={error} onRetry={() => setReload((r) => r + 1)} /></div>;
-  if (!product) return <Loading label="Loading product…" />;
+  if (!product) return <ProductDetailSkeleton />;
 
-  const finalPrice =
-    product.discountPercent > 0
-      ? Math.round(product.price * (1 - product.discountPercent / 100) * 100) / 100
-      : product.price;
+  const finalPrice = discountedPrice(product.price, product.discountPercent);
   const isOwn = user?.id === product.sellerId;
   const avgRating = product.averageRating || 0;
 
@@ -236,7 +235,13 @@ export default function ProductDetailsPage() {
               <div className="aspect-[705/442] w-full">
                 {product.thumbnail ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={product.thumbnail} alt={product.name} className="h-full w-full object-cover" />
+                  <img
+                    src={product.thumbnail}
+                    alt={product.name}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-full w-full object-cover"
+                  />
                 ) : (
                   <div className="grid h-full w-full place-items-center text-6xl font-bold text-primary/40">
                     {product.name.charAt(0).toUpperCase()}

@@ -8,6 +8,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import toast from "react-hot-toast";
 import { Sparkles, X, Send, Loader2 } from "lucide-react";
 import { apiPost, errorMessage } from "@/lib/api";
+import { discountedPrice } from "@/lib/utils";
 import type { Product } from "@/lib/types";
 
 interface Recommendation extends Product {
@@ -136,14 +137,20 @@ export default function AskAI() {
                       >
                         {p.thumbnail ? (
                           // eslint-disable-next-line @next/next/no-img-element -- remote seller thumbnails are plain URLs
-                          <img src={p.thumbnail} alt={p.name} className="h-14 w-14 shrink-0 rounded-md object-cover" />
+                          <img
+                            src={p.thumbnail}
+                            alt={p.name}
+                            loading="lazy"
+                            decoding="async"
+                            className="h-14 w-14 shrink-0 rounded-md object-cover"
+                          />
                         ) : (
                           <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-md bg-canvas text-lg">🛍️</div>
                         )}
                         <div className="min-w-0">
                           <p className="truncate text-sm font-semibold text-ink">{p.name}</p>
                           <p className="font-mono text-sm font-bold text-primary">
-                            ${(p.discountPercent > 0 ? p.price * (1 - p.discountPercent / 100) : p.price).toFixed(2)}
+                            ${discountedPrice(p.price, p.discountPercent).toFixed(2)}
                             {p.discountPercent > 0 && (
                               <span className="ml-1.5 text-xs font-medium text-body line-through">${p.price.toFixed(2)}</span>
                             )}

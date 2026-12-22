@@ -62,7 +62,6 @@ export interface Order {
   discount: number;
   finalAmount: number;
   status: string;
-  stripeSessionId: string | null;
   createdAt: string;
   paidAt?: string | null;
 }

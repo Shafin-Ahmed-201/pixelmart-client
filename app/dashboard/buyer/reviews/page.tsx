@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { ErrorBox } from "@/components/status";
+import { TableSkeleton } from "@/components/skeletons";
 import { TableWrap, Td, Th, Pager } from "@/components/table-parts";
 import { Button } from "@/components/ui/button";
 import ConfirmModal from "@/components/ConfirmModal";
@@ -11,7 +12,6 @@ import { apiGet, apiDelete, errorMessage } from "@/lib/api";
 
 interface MyReview {
   id: string;
-  productId: string;
   productName: string;
   rating: number;
   comment: string;
@@ -19,13 +19,13 @@ interface MyReview {
 }
 
 export default function BuyerReviewsPage() {
-  const [reviews, setReviews] = useState<MyReview[]>([]);
+  const [reviews, setReviews] = useState<MyReview[] | null>(null);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [error, setError] = useState("");
   const [reload, setReload] = useState(0);
 
-  // Delete confirmation (replaced the old window.confirm popup)
+  // Delete confirmation dialog state.
   const [deleting, setDeleting] = useState<MyReview | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -60,6 +60,8 @@ export default function BuyerReviewsPage() {
   }
 
   if (error) return <ErrorBox message={error} onRetry={() => setReload((r) => r + 1)} />;
+  // `null` means "still fetching" — never flash the empty state before the first response.
+  if (reviews === null) return <TableSkeleton rows={6} columns={5} />;
   if (reviews.length === 0)
     return <p className="rounded-lg border border-line bg-canvas p-8 text-center text-sm text-body">You haven&apos;t reviewed anything yet.</p>;
 

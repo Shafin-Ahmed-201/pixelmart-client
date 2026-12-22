@@ -2,7 +2,8 @@
 
 // Sales — paid orders containing my products, with the earnings split.
 import { useEffect, useState } from "react";
-import { Loading, ErrorBox } from "@/components/status";
+import { ErrorBox } from "@/components/status";
+import { ListPageSkeleton } from "@/components/skeletons";
 import { StatusBadge, TableWrap, Td, Th, Pager } from "@/components/table-parts";
 import { authClient } from "@/lib/auth-client";
 import { apiGet } from "@/lib/api";
@@ -10,7 +11,6 @@ import type { Order } from "@/lib/types";
 
 interface SellerOrders {
   orders: Order[];
-  totalCount: number;
   currentPage: number;
   totalPages: number;
   earnings: { gross: number; commission: number; net: number };
@@ -35,7 +35,7 @@ export default function SellerSalesPage() {
   }, [page]);
 
   if (error) return <ErrorBox message={error} />;
-  if (!data) return <Loading label="Loading sales…" />;
+  if (!data) return <ListPageSkeleton stats={3} columns={6} />;
 
   return (
     <div className="space-y-4">

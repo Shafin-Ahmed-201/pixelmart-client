@@ -3,12 +3,13 @@
 // Orders — admin view only. Status cannot be changed manually (Stripe verifies payments).
 import { useEffect, useState } from "react";
 import { ErrorBox } from "@/components/status";
+import { TableSkeleton } from "@/components/skeletons";
 import { StatusBadge, TableWrap, Td, Th, Pager } from "@/components/table-parts";
 import { apiGet } from "@/lib/api";
 import type { Order } from "@/lib/types";
 
 export default function AdminOrdersPage() {
-  const [orders, setOrders] = useState<Order[]>([]);
+  const [orders, setOrders] = useState<Order[] | null>(null);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [error, setError] = useState("");
@@ -32,7 +33,9 @@ export default function AdminOrdersPage() {
   }, [page, statusFilter]);
 
   if (error) return <ErrorBox message={error} />;
-  if (orders.length === 0 && !error)
+  // `null` means "still fetching" — never show the empty state before the first response.
+  if (orders === null) return <TableSkeleton rows={6} columns={7} />;
+  if (orders.length === 0)
     return <p className="rounded-lg border border-line bg-canvas p-8 text-center text-sm text-body">No orders found.</p>;
 
   return (

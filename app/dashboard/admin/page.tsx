@@ -28,7 +28,8 @@ import ChartCard, {
   TOOLTIP_STYLE,
   money,
 } from "@/components/chart-card";
-import { Loading, ErrorBox } from "@/components/status";
+import { ErrorBox } from "@/components/status";
+import { DashboardSkeleton } from "@/components/skeletons";
 import { StatusBadge, TableWrap, Td, Th } from "@/components/table-parts";
 import { apiGet } from "@/lib/api";
 
@@ -62,7 +63,7 @@ export default function AdminOverviewPage() {
   }, []);
 
   if (error) return <ErrorBox message={error} />;
-  if (!stats) return <Loading label="Loading platform stats…" />;
+  if (!stats) return <DashboardSkeleton />;
 
   return (
     <div className="space-y-6">

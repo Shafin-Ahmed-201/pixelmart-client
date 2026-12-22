@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { ErrorBox } from "@/components/status";
+import { TableSkeleton } from "@/components/skeletons";
 import { StatusBadge, TableWrap, Td, Th, Pager } from "@/components/table-parts";
 import { Button } from "@/components/ui/button";
 import ConfirmModal from "@/components/ConfirmModal";
@@ -19,13 +20,13 @@ interface UserRow {
 }
 
 export default function AdminUsersPage() {
-  const [users, setUsers] = useState<UserRow[]>([]);
+  const [users, setUsers] = useState<UserRow[] | null>(null);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [error, setError] = useState("");
   const [reload, setReload] = useState(0);
 
-  // Confirmation dialogs (replaced the old window.confirm popup).
+  // Confirmation dialog state for block/unblock and delete.
   const [deleting, setDeleting] = useState<UserRow | null>(null);
   const [statusChange, setStatusChange] = useState<{ user: UserRow; next: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -89,6 +90,8 @@ export default function AdminUsersPage() {
   }
 
   if (error) return <ErrorBox message={error} onRetry={() => setReload((r) => r + 1)} />;
+  // `null` means "still fetching" — never flash the empty state before the first response.
+  if (users === null) return <TableSkeleton rows={6} columns={6} />;
   if (users.length === 0)
     return <p className="rounded-lg border border-line bg-canvas p-8 text-center text-sm text-body">No users found.</p>;
 

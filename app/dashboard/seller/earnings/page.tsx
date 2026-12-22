@@ -3,7 +3,9 @@
 // Earnings — monthly revenue bars (data pre-aggregated by the server).
 import { useEffect, useState } from "react";
 import StatCard from "@/components/stat-card";
-import { Loading, ErrorBox } from "@/components/status";
+import { ErrorBox } from "@/components/status";
+import { Skeleton } from "@/components/ui/skeleton";
+import { StatsGridSkeleton, ChartCardSkeleton } from "@/components/skeletons";
 import { apiGet } from "@/lib/api";
 
 interface Earnings {
@@ -30,7 +32,17 @@ export default function SellerEarningsPage() {
   }, []);
 
   if (error) return <ErrorBox message={error} />;
-  if (!data) return <Loading label="Loading earnings…" />;
+  if (!data)
+    return (
+      <div className="space-y-6">
+        <div className="space-y-2">
+          <Skeleton className="h-7 w-40 rounded-sm" />
+          <Skeleton className="h-4 w-80 max-w-full rounded-sm" />
+        </div>
+        <StatsGridSkeleton count={3} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" />
+        <ChartCardSkeleton />
+      </div>
+    );
 
   const max = Math.max(...data.monthly.map((m) => m.revenue), 1);
 
