@@ -659,12 +659,13 @@ const creator = data.creators[activeCreator];
       </Section>
 
       {/* Verified Buyer Reviews */}
+
 {totalReviews > 0 && activeReview && (
-  <section className="py-12 w-7xl mx-auto">
+  <section className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6">
     {/* Section header */}
     <div className="mb-6 flex flex-wrap items-center justify-between gap-5">
-      <div>
-        <h2 className="text-3xl font-bold tracking-tight text-ink md:text-4xl">
+      <div className="min-w-0">
+        <h2 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl md:text-4xl">
           What Our{" "}
           <span className="text-primary">Buyers Say</span>
         </h2>
@@ -675,18 +676,18 @@ const creator = data.creators[activeCreator];
       </div>
 
       {/* Navigation */}
-      <div className="flex items-center gap-4">
+      <div className="flex shrink-0 items-center gap-3 sm:gap-4">
         <button
           type="button"
           onClick={prevReview}
           disabled={totalReviews <= 1}
           aria-label="Previous review"
-          className="flex h-11 w-11 items-center justify-center rounded-full border border-primary text-primary transition hover:bg-primary hover:text-primary-foreground disabled:opacity-40"
+          className="flex h-10 w-10 items-center justify-center rounded-full border border-primary text-primary transition hover:bg-primary hover:text-primary-foreground disabled:opacity-40 sm:h-11 sm:w-11"
         >
           <ArrowLeft size={19} />
         </button>
 
-        <span className="font-mono text-sm text-body">
+        <span className="whitespace-nowrap font-mono text-xs text-body sm:text-sm">
           <span className="font-semibold text-primary">
             {String(currentReview + 1).padStart(2, "0")}
           </span>
@@ -699,7 +700,7 @@ const creator = data.creators[activeCreator];
           onClick={nextReview}
           disabled={totalReviews <= 1}
           aria-label="Next review"
-          className="flex h-11 w-11 items-center justify-center rounded-full bg-primary text-primary-foreground transition hover:opacity-80 disabled:opacity-40"
+          className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-primary-foreground transition hover:opacity-80 disabled:opacity-40 sm:h-11 sm:w-11"
         >
           <ArrowRight size={19} />
         </button>
@@ -707,7 +708,7 @@ const creator = data.creators[activeCreator];
     </div>
 
     {/* Testimonial card */}
-    <div className="overflow-hidden rounded-2xl border border-line bg-card">
+    <div className="w-full overflow-hidden rounded-2xl border border-line bg-card">
       <AnimatePresence mode="wait">
         <motion.div
           key={activeReview.id}
@@ -715,36 +716,36 @@ const creator = data.creators[activeCreator];
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: -35 }}
           transition={{ duration: 0.3 }}
-          className="grid items-center gap-8 p-6 md:p-8 lg:grid-cols-[1.2fr_1fr]"
+          className="grid min-w-0 items-center gap-8 p-5 sm:p-6 md:p-8 lg:grid-cols-[1.2fr_1fr]"
         >
           {/* Left: Review content */}
-          <div className="flex h-full flex-col justify-between">
-            <div>
+          <div className="flex min-w-0 flex-col justify-between">
+            <div className="min-w-0">
               <Quote
                 size={42}
                 className="mb-4 fill-primary text-primary"
               />
 
-              <p className="text-base italic leading-relaxed text-ink md:text-lg">
+              <p className="break-words text-base italic leading-relaxed text-ink md:text-lg">
                 “{activeReview.comment ||
                   "Great product, fast delivery!"}”
               </p>
             </div>
 
             {/* Buyer information and rating */}
-            <div className="mt-6 flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <h3 className="font-semibold text-ink">
+            <div className="mt-22 flex flex-wrap items-end justify-between gap-4">
+              <div className="min-w-0">
+                <h3 className="break-words font-semibold text-ink">
                   {activeReview.buyerName || "Buyer"}
                 </h3>
 
                 <div className="mt-1 flex items-center gap-1.5 text-xs text-body">
-                  <BadgeCheck size={15} className="text-primary" />
+                  <BadgeCheck size={15} className="shrink-0 text-primary" />
                   Verified Buyer
                 </div>
               </div>
 
-              <div className="text-right">
+              <div className="shrink-0">
                 <div className="flex gap-1">
                   {Array.from({ length: 5 }).map((_, i) => (
                     <Star
@@ -759,7 +760,7 @@ const creator = data.creators[activeCreator];
                   ))}
                 </div>
 
-                <p className="mt-1 text-xs text-body">
+                <p className="mt-1 text-right text-xs text-body">
                   {activeReview.rating.toFixed(1)} · Star Rating
                 </p>
               </div>
@@ -767,13 +768,14 @@ const creator = data.creators[activeCreator];
           </div>
 
           {/* Right: Buyer images */}
-          <div className="flex items-end justify-center gap-3 md:gap-4">
+          <div className="flex min-w-0 items-end justify-center gap-3 sm:gap-4">
             {/* Active buyer */}
-            <div className="flex h-48 w-36 items-center justify-center overflow-hidden rounded-2xl border border-line bg-canvas sm:h-60 sm:w-44 lg:h-64 lg:w-48">
+            <div className="flex h-48 w-36 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-line bg-canvas sm:h-60 sm:w-44 lg:h-64 lg:w-48">
               {activeReview.buyerImage ? (
                 <img
                   src={activeReview.buyerImage}
                   alt={activeReview.buyerName || "Buyer"}
+                  loading="lazy"
                   className="h-full w-full object-cover"
                 />
               ) : (
@@ -787,12 +789,13 @@ const creator = data.creators[activeCreator];
                 type="button"
                 onClick={nextReview}
                 aria-label="Show next buyer review"
-                className="flex h-24 w-20 items-center justify-center overflow-hidden rounded-xl border border-line bg-canvas transition hover:border-primary sm:h-32 sm:w-28"
+                className="flex h-24 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-canvas transition hover:border-primary sm:h-32 sm:w-28"
               >
                 {upcomingReview.buyerImage ? (
                   <img
                     src={upcomingReview.buyerImage}
                     alt={upcomingReview.buyerName || "Next buyer"}
+                    loading="lazy"
                     className="h-full w-full object-cover"
                   />
                 ) : (
