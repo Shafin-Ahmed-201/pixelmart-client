@@ -2,8 +2,19 @@ import { betterAuth } from "better-auth";
 import { MongoClient } from "mongodb";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
 
-const client = new MongoClient(process.env.MONGODB_URI as string);
-const db = client.db("pixelmartDB");
+const uri = process.env.MONGO_URI;
+
+if (!uri) {
+  throw new Error("Missing MONGO_URI environment variable");
+}
+
+const client = new MongoClient(uri, {
+  maxPoolSize: 10,
+});
+
+const clientPromise = client.connect();
+
+const db = (await clientPromise).db("pixelmartDB");
 
 const isProduction = process.env.NODE_ENV === "production";
 
