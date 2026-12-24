@@ -12,6 +12,7 @@ import { useCart } from "@/components/cart-context";
 import { Button } from "@/components/ui/button";
 import LinkButton from "@/components/ui/link-button";
 import PixelMark from "@/components/pixel-mark";
+import SafeImage from "@/components/safe-image";
 
 const links = [
   { href: "/", label: "Home" },
@@ -89,18 +90,14 @@ export default function Navbar() {
     return (
       <span className="flex min-w-0 items-center gap-2" title={user.name || user.email}>
         <span className="grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-md border border-line bg-canvas font-mono text-xs font-bold text-primary">
-          {user.image ? (
-            // eslint-disable-next-line @next/next/no-img-element -- Google avatar URL
-            <img
-              src={user.image}
-              alt=""
-              loading="lazy"
-              decoding="async"
-              className="h-full w-full object-cover"
-            />
-          ) : (
-            (user.name || user.email || "U").charAt(0).toUpperCase()
-          )}
+          <SafeImage
+            src={user.image}
+            alt=""
+            width={32}
+            height={32}
+            className="h-full w-full object-cover"
+            fallback={(user.name || user.email || "U").charAt(0).toUpperCase()}
+          />
         </span>
         <span className={`min-w-0 truncate text-sm font-semibold text-ink ${nameClassName}`}>
           {user.name || user.email}

@@ -1,207 +1,51 @@
-"use client";
-
 // Product details — public view; Buy/Cart/Wishlist need login (guests go to /login first).
+//
+// Server Component: the product and the first page of reviews are fetched on
+// the server in parallel (`no-store` — always fresh), so the whole page paints
+// without waiting on JavaScript. Everything that needs the session, the cart or
+// user input — the buy buttons, the review list/form, the login prompt — lives
+// in small client islands that receive this data as props.
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
-import { motion } from "framer-motion";
-import toast from "react-hot-toast";
-import { Heart, Star, ShoppingCart, Zap, ShieldCheck, ArrowLeft, Download } from "lucide-react";
-import { authClient } from "@/lib/auth-client";
-import { apiGet, apiPost, apiDelete, errorMessage } from "@/lib/api";
-import { useCart } from "@/components/cart-context";
-import { ErrorBox } from "@/components/status";
-import { ProductDetailSkeleton } from "@/components/skeletons";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import ConfirmModal from "@/components/ConfirmModal";
-import type { Order, Product, Review } from "@/lib/types";
+import { Star, ShieldCheck, ArrowLeft, Download } from "lucide-react";
+import { MotionDiv, MotionAside } from "@/components/framer";
+import { ErrorRetry } from "@/components/status";
+import ProductActions from "@/components/product-actions";
+import { ReviewsSection, LoginToReviewButton } from "@/components/reviews-section";
+import SafeImage from "@/components/safe-image";
+import { serverGet } from "@/lib/server-api";
+import type { Product, Review } from "@/lib/types";
 import { discountedPrice } from "@/lib/utils";
 
-export default function ProductDetailsPage() {
-  const params = useParams<{ id: string }>();
-  const id = params.id;
-  const router = useRouter();
-  const { data: session } = authClient.useSession();
-  const user = session?.user as { id?: string; role?: string } | undefined;
-  const cart = useCart();
+type Params = Promise<{ id: string }>;
 
-  const [product, setProduct] = useState<Product | null>(null);
-  const [error, setError] = useState("");
-  const [reload, setReload] = useState(0);
+export default async function ProductDetailsPage({ params }: { params: Params }) {
+  const { id } = await params;
 
-  const [reviews, setReviews] = useState<Review[]>([]);
-  const [reviewPage, setReviewPage] = useState(1);
-  const [reviewTotal, setReviewTotal] = useState(0);
-  const [saved, setSaved] = useState(false);
+  // Product and reviews are independent — fetch them together.
+  // `no-store` keeps the rating/review count fresh: submitting a review calls
+  // router.refresh() and the header stats must update immediately.
+  const [productResult, reviewsResult] = await Promise.allSettled([
+    serverGet<{ product: Product }>(`/api/products/${id}`),
+    serverGet<{ reviews: Review[]; totalCount: number }>(
+      `/api/reviews/product/${id}?page=1&limit=5`
+    ),
+  ]);
 
-  const [rating, setRating] = useState(5);
-  const [comment, setComment] = useState("");
-  const [reviewError, setReviewError] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const [hasPurchased, setHasPurchased] = useState(false);
-  const [myReview, setMyReview] = useState<Review | null>(null);
-
-  // Confirmation dialogs for the destructive actions below.
-  const [reviewConfirmOpen, setReviewConfirmOpen] = useState(false);
-  const [reviewBusy, setReviewBusy] = useState(false);
-  const [wishlistConfirmOpen, setWishlistConfirmOpen] = useState(false);
-  const [wishlistBusy, setWishlistBusy] = useState(false);
-
-  const loadProduct = useCallback(() => {
-    let alive = true;
-    setError("");
-    apiGet<{ product: Product }>(`/api/products/${id}`)
-      .then((d) => alive && setProduct(d.product))
-      .catch((e) => alive && setError((e as Error).message));
-    return () => {
-      alive = false;
-    };
-  }, [id]);
-
-  useEffect(() => loadProduct(), [loadProduct, reload]);
-
-  // Reviews (paginated, public)
-  useEffect(() => {
-    let alive = true;
-    apiGet<{ reviews: Review[]; totalCount: number }>(`/api/reviews/product/${id}?page=${reviewPage}&limit=5`)
-      .then((d) => {
-        if (!alive) return;
-        setReviews(d.reviews);
-        setReviewTotal(d.totalCount);
-      })
-      .catch(() => alive && setReviews([]));
-    return () => {
-      alive = false;
-    };
-  }, [id, reviewPage, reload]);
-
-  // Am I logged in → is this product in my wishlist / did I buy it / did I review it?
-  useEffect(() => {
-    if (!user) return;
-    let alive = true;
-    (async () => {
-      try {
-        const [wish, orders, mine] = await Promise.all([
-          apiGet<{ products: Product[] }>("/api/users/me/wishlist"),
-          apiGet<{ orders: Order[] }>("/api/orders/me?limit=50"),
-          apiGet<{ reviews: Review[] }>(`/api/reviews/mine?productId=${id}`),
-        ]);
-        if (!alive) return;
-        setSaved(wish.products.some((p) => p.id === id));
-        setHasPurchased(
-          orders.orders.some((o) => o.status === "paid" && o.items.some((it) => it.productId === id))
-        );
-        setMyReview(mine.reviews[0] || null);
-      } catch {
-        // Silent — these are nice-to-haves; the page still works.
-      }
-    })();
-    return () => {
-      alive = false;
-    };
-  }, [user, id, reload]);
-
-  function requireLogin(nextPath: string) {
-    router.push(`/login?next=${encodeURIComponent(nextPath)}`);
+  if (productResult.status === "rejected") {
+    return (
+      <div className="py-16">
+        <ErrorRetry message={(productResult.reason as Error).message} />
+      </div>
+    );
   }
 
-  // Removing from the wishlist asks first — adding stays a single click.
-  function toggleWishlist() {
-    if (!user) {
-      toast.error("Please log in to save products");
-      return requireLogin(`/products/${id}`);
-    }
-    if (saved) return setWishlistConfirmOpen(true);
-    void updateWishlist();
-  }
-
-  async function updateWishlist() {
-    setWishlistBusy(true);
-    try {
-      if (saved) {
-        await apiDelete(`/api/users/me/wishlist/${id}`);
-        setSaved(false);
-        toast.success("Removed from wishlist");
-      } else {
-        await apiPost(`/api/users/me/wishlist/${id}`);
-        setSaved(true);
-        toast.success("Added to wishlist");
-      }
-      setWishlistConfirmOpen(false);
-    } catch (err) {
-      toast.error(errorMessage(err));
-    } finally {
-      setWishlistBusy(false);
-    }
-  }
-
-  function addToCart() {
-    if (!user) {
-      toast.error("Please log in to buy this product");
-      return requireLogin(`/products/${id}`);
-    }
-    // cart.add() refuses duplicates for the same digital product.
-    if (!cart.add(id)) {
-      toast("This product is already in your cart", { icon: "ℹ️" });
-      return;
-    }
-    toast.success("Added to cart");
-    // Stay on the page — the navbar badge updates instantly.
-  }
-
-  function buyNow() {
-    if (!user) {
-      toast.error("Please log in to buy this product");
-      return requireLogin(`/products/${id}`);
-    }
-    cart.replace([id]); // "Buy Now" checks out this product only
-    toast.success("Taking you to checkout…");
-    router.push("/checkout");
-  }
-
-  async function submitReview(e: React.FormEvent) {
-    e.preventDefault();
-    setReviewError("");
-    setSubmitting(true);
-    try {
-      await apiPost("/api/reviews", { productId: id, rating, comment });
-      setComment("");
-      toast.success("Review submitted — thanks!");
-      setReload((r) => r + 1);
-    } catch (err) {
-      setReviewError((err as Error).message);
-      toast.error(errorMessage(err));
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  function askDeleteReview() {
-    if (myReview) setReviewConfirmOpen(true);
-  }
-
-  async function deleteMyReview() {
-    if (!myReview) return;
-    setReviewBusy(true);
-    try {
-      await apiDelete(`/api/reviews/${myReview.id}`);
-      setMyReview(null);
-      toast.success("Review deleted");
-      setReviewConfirmOpen(false);
-      setReload((r) => r + 1);
-    } catch (err) {
-      toast.error(errorMessage(err));
-    } finally {
-      setReviewBusy(false);
-    }
-  }
-
-  if (error) return <div className="py-16"><ErrorBox message={error} onRetry={() => setReload((r) => r + 1)} /></div>;
-  if (!product) return <ProductDetailSkeleton />;
+  const product = productResult.value.product;
+  // A failed reviews request just shows the empty list, same as before.
+  const reviews = reviewsResult.status === "fulfilled" ? reviewsResult.value.reviews : [];
+  const reviewTotal =
+    reviewsResult.status === "fulfilled" ? reviewsResult.value.totalCount : 0;
 
   const finalPrice = discountedPrice(product.price, product.discountPercent);
-  const isOwn = user?.id === product.sellerId;
   const avgRating = product.averageRating || 0;
 
   return (
@@ -230,23 +74,21 @@ export default function ProductDetailsPage() {
       <section className="px-5 py-10 sm:px-8">
         <div className="mx-auto grid max-w-7xl gap-8 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
           {/* Left: media + description */}
-          <motion.div initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.4 }}>
+          <MotionDiv initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.4 }}>
             <div className="overflow-hidden rounded-lg border border-line bg-canvas">
-              <div className="aspect-[705/442] w-full">
-                {product.thumbnail ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={product.thumbnail}
-                    alt={product.name}
-                    loading="lazy"
-                    decoding="async"
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <div className="grid h-full w-full place-items-center text-6xl font-bold text-primary/40">
-                    {product.name.charAt(0).toUpperCase()}
-                  </div>
-                )}
+              <div className="relative aspect-[705/442] w-full">
+                <SafeImage
+                  src={product.thumbnail}
+                  alt={product.name}
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 58vw"
+                  className="object-cover"
+                  fallback={
+                    <div className="grid h-full w-full place-items-center text-6xl font-bold text-primary/40">
+                      {product.name.charAt(0).toUpperCase()}
+                    </div>
+                  }
+                />
               </div>
             </div>
             {product.previewUrl && (
@@ -282,10 +124,10 @@ export default function ProductDetailsPage() {
                 </div>
               )}
             </div>
-          </motion.div>
+          </MotionDiv>
 
           {/* Right: sticky purchase panel */}
-          <motion.aside
+          <MotionAside
             initial={{ opacity: 0, x: 12 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.4 }}
@@ -345,37 +187,13 @@ export default function ProductDetailsPage() {
                 </div>
               </div>
 
-              {/* Actions */}
-              {!isOwn && (
-                <div className="mt-5 space-y-2.5">
-                  <button
-                    onClick={buyNow}
-                    className="flex h-12 w-full items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary-dark"
-                  >
-                    <Zap className="h-[18px] w-[18px]" aria-hidden="true" />
-                    Buy Now — ${finalPrice.toFixed(2)}
-                  </button>
-                  <button
-                    onClick={addToCart}
-                    className="flex h-11 w-full items-center justify-center gap-2 rounded-md border border-line bg-card px-4 text-sm font-semibold text-ink transition hover:bg-canvas"
-                  >
-                    <ShoppingCart className="h-[18px] w-[18px]" aria-hidden="true" />
-                    Add to Cart
-                  </button>
-                  <button
-                    onClick={toggleWishlist}
-                    className="flex h-9 w-full items-center justify-center gap-2 text-sm font-semibold text-body transition hover:text-primary"
-                  >
-                    <Heart className={`h-4 w-4 ${saved ? "fill-destructive text-destructive" : ""}`} />
-                    {saved ? "Saved to wishlist" : "Add to wishlist"}
-                  </button>
-                </div>
-              )}
-              {!user && (
-                <p className="mt-3 text-xs text-body">
-                  Log in to buy, save or review this product.
-                </p>
-              )}
+              {/* Actions (client island: session + cart + toasts) */}
+              <ProductActions
+                productId={product.id}
+                productName={product.name}
+                finalPrice={finalPrice}
+                sellerId={product.sellerId}
+              />
 
               {/* File specifications */}
               <dl className="mt-6 grid grid-cols-2 gap-4 border-t border-line pt-5">
@@ -415,7 +233,7 @@ export default function ProductDetailsPage() {
                 Instant download after payment
               </span>
             </div>
-          </motion.aside>
+          </MotionAside>
         </div>
       </section>
 
@@ -444,108 +262,13 @@ export default function ProductDetailsPage() {
           </div>
 
           <div className="grid gap-8 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
-            {/* Review list */}
-            <div className="space-y-4">
-              {/* Review form — only verified buyers who purchased, 1 per product, never own product */}
-              {user && !isOwn && hasPurchased && !myReview && (
-                <form onSubmit={submitReview} className="space-y-3 rounded-lg border border-line bg-card p-5">
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-semibold text-ink">Your rating:</span>
-                    <div className="flex gap-1">
-                      {[1, 2, 3, 4, 5].map((s) => (
-                        <button
-                          key={s}
-                          type="button"
-                          onClick={() => setRating(s)}
-                          aria-label={`${s} stars`}
-                          className="p-0.5"
-                        >
-                          <Star
-                            className={`h-5 w-5 ${s <= rating ? "fill-orange text-orange" : "text-line"}`}
-                          />
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  <Textarea
-                    value={comment}
-                    onChange={(e) => setComment(e.target.value)}
-                    placeholder="Share your experience with this product…"
-                    rows={3}
-                  />
-                  {reviewError && <p className="text-sm text-destructive">{reviewError}</p>}
-                  <Button type="submit" disabled={submitting}>
-                    {submitting ? "Submitting…" : "Submit review"}
-                  </Button>
-                </form>
-              )}
-              {user && hasPurchased && isOwn && (
-                <p className="text-sm text-body">You cannot review your own product.</p>
-              )}
-              {user && !hasPurchased && (
-                <p className="text-sm text-body">
-                  Only buyers who purchased this product can review it.
-                </p>
-              )}
-
-              {reviews.length === 0 && (
-                <p className="rounded-lg border border-line bg-canvas p-6 text-sm text-body">
-                  No reviews yet.
-                </p>
-              )}
-
-              {reviews.map((r) => (
-                <article key={r.id} className="rounded-lg border border-line bg-card p-5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-semibold text-ink">{r.buyerName || "Buyer"}</span>
-                      <span className="rounded-sm bg-mint px-2 py-0.5 font-mono text-xs text-primary">
-                        Verified Buyer
-                      </span>
-                    </div>
-                    <span className="flex items-center gap-1.5">
-                      <Star className="h-4 w-4 fill-orange text-orange" aria-hidden="true" />
-                      <span className="font-mono text-xs text-ink">{r.rating.toFixed(1)}</span>
-                    </span>
-                  </div>
-                  <p className="mt-3 text-sm leading-relaxed text-body">{r.comment}</p>
-                  <div className="mt-4 flex items-center justify-between border-t border-line pt-3">
-                    <span className="font-mono text-xs text-body">
-                      {new Date(r.createdAt).toLocaleDateString(undefined, {
-                        month: "short",
-                        day: "2-digit",
-                        year: "numeric",
-                      })}
-                    </span>
-                    {r.buyerId === user?.id && (
-                      <button onClick={askDeleteReview} className="text-xs font-semibold text-destructive hover:underline">
-                        Delete my review
-                      </button>
-                    )}
-                  </div>
-                </article>
-              ))}
-
-              {reviewTotal > 5 && (
-                <div className="flex items-center justify-center gap-3">
-                  <button
-                    disabled={reviewPage <= 1}
-                    onClick={() => setReviewPage((p) => p - 1)}
-                    className="rounded-md border border-line bg-card px-4 py-2 text-sm font-semibold text-ink transition hover:bg-canvas disabled:opacity-40"
-                  >
-                    Previous
-                  </button>
-                  <span className="font-mono text-xs text-body">Page {reviewPage}</span>
-                  <button
-                    disabled={reviewPage * 5 >= reviewTotal}
-                    onClick={() => setReviewPage((p) => p + 1)}
-                    className="rounded-md border border-line bg-card px-4 py-2 text-sm font-semibold text-ink transition hover:bg-canvas disabled:opacity-40"
-                  >
-                    Next
-                  </button>
-                </div>
-              )}
-            </div>
+            {/* Review list + form (client island: session gates, pagination) */}
+            <ReviewsSection
+              productId={product.id}
+              sellerId={product.sellerId}
+              initialReviews={reviews}
+              initialTotal={reviewTotal}
+            />
 
             {/* Eligible buyer review box / guidance */}
             <aside className="h-fit rounded-lg border border-line bg-canvas p-6">
@@ -564,43 +287,11 @@ export default function ProductDetailsPage() {
                   Download the files before you rate them.
                 </li>
               </ul>
-              {!user && (
-                <Button
-                  variant="outline"
-                  className="mt-5 w-full border-line bg-card text-ink hover:bg-card"
-                  onClick={() => requireLogin(`/products/${id}`)}
-                >
-                  Log in to review
-                </Button>
-              )}
+              <LoginToReviewButton productId={product.id} />
             </aside>
           </div>
         </div>
       </section>
-
-      {/* Delete my review */}
-      <ConfirmModal
-        isOpen={reviewConfirmOpen}
-        title="Delete your review?"
-        message="Your review and its rating will be permanently removed."
-        confirmText="Delete review"
-        variant="danger"
-        isLoading={reviewBusy}
-        onConfirm={() => void deleteMyReview()}
-        onCancel={() => setReviewConfirmOpen(false)}
-      />
-
-      {/* Remove from wishlist */}
-      <ConfirmModal
-        isOpen={wishlistConfirmOpen}
-        title="Remove from wishlist?"
-        message={`“${product.name}” will be removed from your wishlist. You can save it again at any time.`}
-        confirmText="Remove"
-        variant="danger"
-        isLoading={wishlistBusy}
-        onConfirm={() => void updateWishlist()}
-        onCancel={() => setWishlistConfirmOpen(false)}
-      />
     </div>
   );
 }

@@ -8,6 +8,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import toast from "react-hot-toast";
 import { Sparkles, X, Send, Loader2 } from "lucide-react";
 import { apiPost, errorMessage } from "@/lib/api";
+import SafeImage from "@/components/safe-image";
 import { discountedPrice } from "@/lib/utils";
 import type { Product } from "@/lib/types";
 
@@ -135,18 +136,18 @@ export default function AskAI() {
                         onClick={close}
                         className="flex gap-3 rounded-md border border-line p-2.5 transition hover:border-primary hover:bg-canvas"
                       >
-                        {p.thumbnail ? (
-                          // eslint-disable-next-line @next/next/no-img-element -- remote seller thumbnails are plain URLs
-                          <img
-                            src={p.thumbnail}
-                            alt={p.name}
-                            loading="lazy"
-                            decoding="async"
-                            className="h-14 w-14 shrink-0 rounded-md object-cover"
-                          />
-                        ) : (
-                          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-md bg-canvas text-lg">🛍️</div>
-                        )}
+                        <SafeImage
+                          src={p.thumbnail}
+                          alt={p.name}
+                          width={56}
+                          height={56}
+                          className="h-14 w-14 shrink-0 rounded-md object-cover"
+                          fallback={
+                            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-md bg-canvas text-lg">
+                              🛍️
+                            </div>
+                          }
+                        />
                         <div className="min-w-0">
                           <p className="truncate text-sm font-semibold text-ink">{p.name}</p>
                           <p className="font-mono text-sm font-bold text-primary">

@@ -10,6 +10,7 @@ import { Heart, Star } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { apiPost, apiDelete, errorMessage } from "@/lib/api";
 import ConfirmModal from "@/components/ConfirmModal";
+import SafeImage from "@/components/safe-image";
 import type { Product } from "@/lib/types";
 import { cn, discountedPrice } from "@/lib/utils";
 
@@ -82,20 +83,18 @@ export default function ProductCard({ product, inWishlist = false, onWishlistCha
         >
           {/* Thumbnail with fallback so cards never look broken */}
           <div className="relative aspect-[8/5] overflow-hidden bg-canvas">
-            {product.thumbnail ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={product.thumbnail}
-                alt={product.name}
-                loading="lazy"
-                decoding="async"
-                className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-              />
-            ) : (
-              <div className="grid h-full w-full place-items-center bg-canvas text-3xl font-bold text-primary/40">
-                {product.name.charAt(0).toUpperCase()}
-              </div>
-            )}
+            <SafeImage
+              src={product.thumbnail}
+              alt={product.name}
+              fill
+              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+              className="object-cover transition-transform duration-300 group-hover:scale-105"
+              fallback={
+                <div className="grid h-full w-full place-items-center bg-canvas text-3xl font-bold text-primary/40">
+                  {product.name.charAt(0).toUpperCase()}
+                </div>
+              }
+            />
             {product.discountPercent > 0 && (
               <span className="absolute left-2 top-2 rounded-sm bg-rust px-1.5 py-0.5 font-mono text-xs font-medium text-primary-foreground">
                 -{product.discountPercent}%

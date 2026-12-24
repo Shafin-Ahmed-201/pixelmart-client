@@ -1,6 +1,8 @@
 "use client";
 
 // Shared loading spinner + error box used across pages (spec: proper loading/error states).
+import { useRouter } from "next/navigation";
+
 export function Loading({ label = "Loading…" }: { label?: string }) {
   return (
     <div className="flex items-center justify-center gap-3 py-16 text-body">
@@ -21,4 +23,12 @@ export function ErrorBox({ message, onRetry }: { message: string; onRetry?: () =
       )}
     </div>
   );
+}
+
+// Server Components cannot pass callbacks across the server/client boundary,
+// so this variant retries by re-rendering the server tree (which re-runs the
+// page's fetch). Same look, same behaviour as ErrorBox + onRetry.
+export function ErrorRetry({ message }: { message: string }) {
+  const router = useRouter();
+  return <ErrorBox message={message} onRetry={() => router.refresh()} />;
 }

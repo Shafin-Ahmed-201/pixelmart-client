@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import SafeImage from "@/components/safe-image";
 import { apiGet, apiPatch, errorMessage } from "@/lib/api";
 
 export interface Me {
@@ -145,18 +146,14 @@ export default function ProfilePage() {
       {/* Summary card */}
       <section className="flex flex-col gap-4 rounded-lg border border-line bg-card p-5 sm:flex-row sm:items-center sm:gap-5 sm:p-6">
         <span className="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-full border border-line bg-canvas font-mono text-2xl font-bold text-primary">
-          {me.image ? (
-            // eslint-disable-next-line @next/next/no-img-element -- user uploaded avatar
-            <img
-              src={me.image}
-              alt=""
-              loading="lazy"
-              decoding="async"
-              className="h-full w-full object-cover"
-            />
-          ) : (
-            initial
-          )}
+          <SafeImage
+            src={me.image}
+            alt=""
+            width={80}
+            height={80}
+            className="h-full w-full object-cover"
+            fallback={initial}
+          />
         </span>
 
         <div className="min-w-0 flex-1">
@@ -241,18 +238,14 @@ export default function ProfilePage() {
             {/* Square preview with a small × to clear the image */}
             <div className="relative">
               <span className="grid h-24 w-24 place-items-center overflow-hidden rounded-lg border border-line bg-canvas text-placeholder">
-                {me.image ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- user uploaded avatar
-                  <img
-                    src={me.image}
-                    alt="Profile photo preview"
-                    loading="lazy"
-                    decoding="async"
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <ImageIcon className="h-7 w-7" aria-hidden="true" />
-                )}
+                <SafeImage
+                  src={me.image}
+                  alt="Profile photo preview"
+                  width={96}
+                  height={96}
+                  className="h-full w-full object-cover"
+                  fallback={<ImageIcon className="h-7 w-7" aria-hidden="true" />}
+                />
               </span>
 
               {me.image && (

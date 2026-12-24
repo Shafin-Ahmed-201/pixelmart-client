@@ -10,6 +10,7 @@ import { LogOut, Menu, X } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { Loading } from "@/components/status";
 import PixelMark from "@/components/pixel-mark";
+import SafeImage from "@/components/safe-image";
 
 export interface DashboardLink {
   href: string;
@@ -99,18 +100,14 @@ export default function DashboardLayout({
     <div className="space-y-3">
       <div className="flex items-center gap-3">
         <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-md border border-line bg-canvas font-mono text-sm font-bold text-primary">
-          {user?.image ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={user.image}
-              alt=""
-              loading="lazy"
-              decoding="async"
-              className="h-full w-full object-cover"
-            />
-          ) : (
-            (user?.name || user?.email || "U").charAt(0).toUpperCase()
-          )}
+          <SafeImage
+            src={user?.image}
+            alt=""
+            width={40}
+            height={40}
+            className="h-full w-full object-cover"
+            fallback={(user?.name || user?.email || "U").charAt(0).toUpperCase()}
+          />
         </span>
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold text-ink">{user?.name || "Account"}</p>

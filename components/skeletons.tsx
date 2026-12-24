@@ -211,13 +211,15 @@ export function TableSkeleton({
 // Dashboard overview (buyer / seller / admin) — header, KPIs, charts, table
 // ---------------------------------------------------------------------------
 
-export function DashboardSkeleton() {
+export function DashboardSkeleton({ heading = true }: { heading?: boolean }) {
   return (
     <div className="space-y-6">
-      <div className="space-y-2">
-        <Skeleton className="h-7 w-56 max-w-full rounded-sm" />
-        <Skeleton className="h-4 w-80 max-w-full rounded-sm" />
-      </div>
+      {heading && (
+        <div className="space-y-2">
+          <Skeleton className="h-7 w-56 max-w-full rounded-sm" />
+          <Skeleton className="h-4 w-80 max-w-full rounded-sm" />
+        </div>
+      )}
       <StatsGridSkeleton />
       <div className="grid gap-4 lg:grid-cols-2">
         <ChartCardSkeleton />
@@ -236,17 +238,21 @@ export function ListPageSkeleton({
   stats = 0,
   columns = 5,
   rows = 6,
+  heading = true,
 }: {
   stats?: number;
   columns?: number;
   rows?: number;
+  heading?: boolean;
 }) {
   return (
     <div className="space-y-4">
-      <div className="space-y-2">
-        <Skeleton className="h-7 w-52 max-w-full rounded-sm" />
-        <Skeleton className="h-4 w-80 max-w-full rounded-sm" />
-      </div>
+      {heading && (
+        <div className="space-y-2">
+          <Skeleton className="h-7 w-52 max-w-full rounded-sm" />
+          <Skeleton className="h-4 w-80 max-w-full rounded-sm" />
+        </div>
+      )}
       {stats > 0 && (
         <StatsGridSkeleton
           count={stats}

@@ -1,18 +1,20 @@
-"use client"
-
 // Home page — hero search, AI finder strip, featured/trending products,
 // creators, why-choose, verified reviews, how-it-works and the seller CTA.
-import Link from "next/link"
-import { useEffect, useState } from "react"
-import { ArrowRight, ArrowUpRight, BadgeCheck, Sparkles, Star,ArrowLeft, Quote,User,ChevronLeft,ChevronRight,ShoppingBag} from "lucide-react"
-import SearchBar from "@/components/search-bar"
-import ProductCard from "@/components/product-card"
-import { ErrorBox } from "@/components/status"
-import { HomeSkeleton } from "@/components/skeletons"
-import { apiGet } from "@/lib/api"
-import type { HomeData } from "@/lib/types"
-import { motion, AnimatePresence } from "framer-motion";
-
+//
+// Server Component: the marketplace data is fetched on the server (revalidated
+// every minute) and only the interactive islands — search, carousels, product
+// cards and the motion wrappers — ship to the browser.
+import Link from "next/link";
+import { ArrowRight, ArrowUpRight, Sparkles } from "lucide-react";
+import SearchBar from "@/components/search-bar";
+import ProductCard from "@/components/product-card";
+import SafeImage from "@/components/safe-image";
+import { ErrorRetry } from "@/components/status";
+import { MotionArticle, MotionDiv } from "@/components/framer";
+import CreatorsCarousel from "@/components/home/creators-carousel";
+import ReviewsCarousel from "@/components/home/reviews-carousel";
+import { serverGet } from "@/lib/server-api";
+import type { HomeData } from "@/lib/types";
 
 // "Why Choose PixelMart" — four promises straight from the design system.
 const whyChoose = [
@@ -36,7 +38,7 @@ const whyChoose = [
     title: "Transparent Specs",
     text: "Clear file types, exact archive sizes, compatibility tags, and verified buyer-only reviews.",
   },
-] as const
+] as const;
 
 const howItWorks = [
   {
@@ -54,13 +56,13 @@ const howItWorks = [
     title: "Instant Access",
     text: "Download your files anytime from your Buyer Dashboard and leave a verified review.",
   },
-]
+];
 
 const finderPrompts = [
   { label: '"Launching a B2B SaaS in Next.js"', query: "Next.js SaaS starter" },
   { label: '"Seed round deck & brand icons"', query: "pitch deck icons" },
   { label: '"Design system handbook & tokens"', query: "design system handbook" },
-]
+];
 
 // Small stroke icons for the "why choose" cards (kept dependency-free).
 function FeatureIcon({ name }: { name: string }) {
@@ -96,31 +98,18 @@ function FeatureIcon({ name }: { name: string }) {
   )
 }
 
-export default function HomePage() {
-  const [data, setData] = useState<HomeData | null>(null)
-  const [error, setError] = useState("")
-  const [reload, setReload] = useState(0)
-  const [currentReview, setCurrentReview] = useState(0);
-  const [activeCreator, setActiveCreator] = useState(0);
-
-  useEffect(() => {
-    let alive = true
-    setError("")
-    apiGet<HomeData>("/api/home")
-      .then((d) => alive && setData(d))
-      .catch((e) => alive && setError((e as Error).message))
-    return () => {
-      alive = false
-    }
-  }, [reload])
-
-  if (error)
+export default async function HomePage() {
+  // Featured/trending/creators/reviews change slowly — refresh every minute.
+  let data: HomeData;
+  try {
+    data = await serverGet<HomeData>("/api/home", { revalidate: 60 });
+  } catch (err) {
     return (
       <div className="py-16">
-        <ErrorBox message={error} onRetry={() => setReload((r) => r + 1)} />
+        <ErrorRetry message={(err as Error).message} />
       </div>
-    )
-  if (!data) return <HomeSkeleton />
+    );
+  }
 
   const sectionAnim = {
     initial: { opacity: 0, y: 16 },
@@ -135,37 +124,6 @@ export default function HomePage() {
   const galleryItems = mosaic.length
     ? [...mosaic, ...mosaic, ...mosaic]
     : [];
-//Verified user revier motion section
-const reviews = data.reviews || [];
-const totalReviews = reviews.length;
-
-const nextReview = () => {
-  setCurrentReview((prev) => (prev + 1) % totalReviews);
-};
-
-const prevReview = () => {
-  setCurrentReview(
-    (prev) => (prev - 1 + totalReviews) % totalReviews
-  );
-};
-
-const activeReview = reviews[currentReview];
-
-const upcomingReview =
-  reviews[(currentReview + 1) % totalReviews];
-
-//Top Creators section
-const nextCreator = () => {
-  setActiveCreator((prev) => (prev + 1) % data.creators.length);
-};
-
-const prevCreator = () => {
-  setActiveCreator(
-    (prev) => (prev - 1 + data.creators.length) % data.creators.length
-  );
-};
-
-const creator = data.creators[activeCreator];
 
   return (
     <div>
@@ -181,7 +139,7 @@ const creator = data.creators[activeCreator];
   </div>
 
   {/* Main content */}
-  <motion.div
+  <MotionDiv
     initial={{ opacity: 0, y: 25 }}
     animate={{ opacity: 1, y: 0 }}
     transition={{ duration: 0.7 }}
@@ -249,7 +207,7 @@ const creator = data.creators[activeCreator];
         Become a Seller
       </Link>
     </div>
-  </motion.div>
+  </MotionDiv>
 
   {/* Product gallery background */}
   <div className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-[330px] overflow-hidden sm:h-[370px]">
@@ -261,7 +219,7 @@ const creator = data.creators[activeCreator];
       <div className="flex flex-col gap-3 opacity-75 transition-opacity duration-500 hover:opacity-95">
 
         {/* First gallery row */}
-        <motion.div
+        <MotionDiv
           animate={{ x: ["0%", "-8%"] }}
           transition={{
             duration: 35,
@@ -277,20 +235,20 @@ const creator = data.creators[activeCreator];
               href={`/products/${p.id}`}
               className="pointer-events-auto group relative h-[180px] w-[240px] shrink-0 overflow-hidden rounded-xl border border-line bg-card sm:h-[205px] sm:w-[290px]"
             >
-              {p.thumbnail ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={p.thumbnail}
-                  alt={p.name}
-                  loading="lazy"
-                  decoding="async"
-                  className="h-full w-full object-cover opacity-80 transition duration-700 group-hover:scale-105 group-hover:opacity-100"
-                />
-              ) : (
-                <div className="grid h-full place-items-center bg-canvas text-4xl font-bold text-primary/50">
-                  {p.name.charAt(0).toUpperCase()}
-                </div>
-              )}
+              {/* Above-the-fold hero image: preloaded (Next 16's `priority`) */}
+              <SafeImage
+                src={p.thumbnail}
+                alt={p.name}
+                fill
+                preload
+                sizes="(max-width: 640px) 240px, 290px"
+                className="object-cover opacity-80 transition duration-700 group-hover:scale-105 group-hover:opacity-100"
+                fallback={
+                  <div className="grid h-full w-full place-items-center bg-canvas text-4xl font-bold text-primary/50">
+                    {p.name.charAt(0).toUpperCase()}
+                  </div>
+                }
+              />
 
               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-4 pt-12">
                 <p className="truncate text-sm font-semibold text-white">
@@ -302,10 +260,10 @@ const creator = data.creators[activeCreator];
               </div>
             </Link>
           ))}
-        </motion.div>
+        </MotionDiv>
 
         {/* Second gallery row */}
-        <motion.div
+        <MotionDiv
           animate={{ x: ["-8%", "0%"] }}
           transition={{
             duration: 40,
@@ -321,20 +279,20 @@ const creator = data.creators[activeCreator];
               href={`/products/${p.id}`}
               className="pointer-events-auto group relative h-[155px] w-[210px] shrink-0 overflow-hidden rounded-xl border border-line bg-card sm:h-[175px] sm:w-[260px]"
             >
-              {p.thumbnail ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={p.thumbnail}
-                  alt={p.name}
-                  loading="lazy"
-                  decoding="async"
-                  className="h-full w-full object-cover opacity-70 transition duration-700 group-hover:scale-105 group-hover:opacity-100"
-                />
-              ) : (
-                <div className="grid h-full place-items-center bg-canvas text-3xl font-bold text-primary/50">
-                  {p.name.charAt(0).toUpperCase()}
-                </div>
-              )}
+              {/* Above-the-fold hero image: preloaded (Next 16's `priority`) */}
+              <SafeImage
+                src={p.thumbnail}
+                alt={p.name}
+                fill
+                preload
+                sizes="(max-width: 640px) 210px, 260px"
+                className="object-cover opacity-70 transition duration-700 group-hover:scale-105 group-hover:opacity-100"
+                fallback={
+                  <div className="grid h-full w-full place-items-center bg-canvas text-3xl font-bold text-primary/50">
+                    {p.name.charAt(0).toUpperCase()}
+                  </div>
+                }
+              />
 
               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-3 pt-10">
                 <p className="truncate text-xs font-semibold text-white">
@@ -346,7 +304,7 @@ const creator = data.creators[activeCreator];
               </div>
             </Link>
           ))}
-        </motion.div>
+        </MotionDiv>
       </div>
     ) : (
       <div className="grid h-full grid-cols-4 gap-3 px-3 opacity-30">
@@ -414,7 +372,7 @@ const creator = data.creators[activeCreator];
       >
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {data.trending.slice(0, 3).map((p, i) => (
-            <motion.article
+            <MotionArticle
               key={p.id}
               {...sectionAnim}
               transition={{ ...sectionAnim.transition, delay: i * 0.06 }}
@@ -440,7 +398,7 @@ const creator = data.creators[activeCreator];
               >
                 <ArrowRight className="h-[18px] w-[18px]" aria-hidden="true" />
               </Link>
-            </motion.article>
+            </MotionArticle>
           ))}
         </div>
       </Section>
@@ -450,187 +408,7 @@ const creator = data.creators[activeCreator];
   title="The People Behind The Pixels"
   subtitle="Meet the independent creators shaping the future of digital design."
 >
-  {data.creators.length > 0 && (
-    <div className="relative overflow-hidden rounded-3xl border border-line bg-card">
-      {/* Background decoration */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <motion.div
-          animate={{ scale: [1, 1.2, 1], rotate: [0, 90, 0] }}
-          transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute -right-32 -top-32 h-96 w-96 rounded-full bg-primary/5 blur-3xl"
-        />
-        <div className="absolute bottom-0 left-0 h-64 w-64 rounded-full bg-primary/5 blur-3xl" />
-      </div>
-
-      <div className="relative grid min-h-[380px] md:grid-cols-[1fr_1.1fr]">
-        {/* Left: Creator visual */}
-        <div className="relative flex min-h-[300px] items-center justify-center overflow-hidden border-b border-line bg-canvas/50 p-8 md:border-b-0 md:border-r">
-          <motion.div
-            key={`circle-${activeCreator}`}
-            initial={{ scale: 0.7, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ duration: 0.6, ease: "easeOut" }}
-            className="absolute h-64 w-64 rounded-full border border-primary/20 md:h-80 md:w-80"
-          />
-
-          <motion.div
-            animate={{ rotate: 360 }}
-            transition={{ duration: 35, repeat: Infinity, ease: "linear" }}
-            className="absolute h-72 w-72 rounded-full border border-dashed border-primary/20 md:h-[370px] md:w-[370px]"
-          />
-
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={creator.sellerId}
-              initial={{ opacity: 0, scale: 0.85, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.9, y: -20 }}
-              transition={{ duration: 0.45 }}
-              className="relative z-10"
-            >
-              <div className="h-48 w-48 overflow-hidden rounded-full border-[6px] border-card bg-card shadow-2xl md:h-60 md:w-60">
-                {creator.image ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={creator.image}
-                    alt={creator.name}
-                    className="h-full w-full object-cover"
-                    loading="lazy"
-                  />
-                ) : (
-                  <div className="grid h-full w-full place-items-center bg-primary/10 font-mono text-7xl font-bold text-primary">
-                    {creator.name?.charAt(0).toUpperCase() || "S"}
-                  </div>
-                )}
-              </div>
-
-              <motion.div
-                animate={{ y: [0, -8, 0] }}
-                transition={{ duration: 3, repeat: Infinity }}
-                className="absolute -right-8 top-5 rounded-2xl border border-line bg-card p-3 shadow-lg"
-              >
-                <BadgeCheck className="h-6 w-6 text-primary" />
-              </motion.div>
-
-              <motion.div
-                animate={{ y: [0, 8, 0] }}
-                transition={{ duration: 4, repeat: Infinity }}
-                className="absolute -bottom-3 -left-8 flex items-center gap-2 rounded-xl border border-line bg-card px-4 py-3 shadow-lg"
-              >
-                <Star className="h-4 w-4 fill-orange text-orange" />
-                <span className="font-mono text-sm font-bold text-ink">
-                  {creator.avgRating?.toFixed(1) || "—"} Rating
-                </span>
-              </motion.div>
-            </motion.div>
-          </AnimatePresence>
-
-          <span className="absolute bottom-5 left-6 font-mono text-[10px] uppercase tracking-[0.25em] text-body">
-            Independent talent / 001
-          </span>
-        </div>
-
-        {/* Right: Creator information */}
-        <div className="flex flex-col justify-center p-7 sm:p-10 md:p-12">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={creator.sellerId}
-              initial={{ opacity: 0, x: 30 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -30 }}
-              transition={{ duration: 0.35 }}
-              className="flex flex-1 flex-col"
-            >
-              <div className="mb-6 flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-primary" />
-                <span className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-primary">
-                  Creator Spotlight
-                </span>
-              </div>
-
-              <h3 className="text-3xl font-black tracking-tight text-ink sm:text-4xl lg:text-5xl">
-                {creator.name}
-                <span className="text-primary">.</span>
-              </h3>
-
-              <div className="mt-3 flex items-center gap-2">
-                <BadgeCheck className="h-4 w-4 text-primary" />
-                <span className="text-sm text-body">
-                  Verified Marketplace Creator
-                </span>
-              </div>
-
-              <p className="mt-5 max-w-sm text-sm leading-7 text-body">
-                Creating and sharing quality digital products with the
-                creative community.
-              </p>
-
-              {/* Statistics */}
-              <div className="mt-9 grid grid-cols-2 gap-3">
-                <div className="rounded-2xl border border-line bg-canvas/60 p-4">
-                  <ShoppingBag className="mb-3 h-5 w-5 text-primary" />
-                  <p className="font-mono text-3xl font-bold text-ink">
-                    {creator.productCount}
-                  </p>
-                  <p className="mt-1 text-xs text-body">Published Products</p>
-                </div>
-
-                <div className="rounded-2xl border border-line bg-canvas/60 p-4">
-                  <ArrowUpRight className="mb-3 h-5 w-5 text-primary" />
-                  <p className="font-mono text-3xl font-bold text-ink">
-                    {creator.totalSales}
-                  </p>
-                  <p className="mt-1 text-xs text-body">Total Sales</p>
-                </div>
-              </div>
-            </motion.div>
-          </AnimatePresence>
-
-          {/* Navigation */}
-          <div className="mt-8 flex items-center justify-between border-t border-line pt-6">
-            <div className="flex items-center gap-2">
-              {data.creators.map((c, i) => (
-                <button
-                  key={c.sellerId}
-                  type="button"
-                  onClick={() => setActiveCreator(i)}
-                  aria-label={`Show creator ${i + 1}`}
-                  className={`h-1.5 rounded-full transition-all duration-300 ${
-                    activeCreator === i
-                      ? "w-9 bg-primary"
-                      : "w-3 bg-line hover:bg-primary/50"
-                  }`}
-                />
-              ))}
-              <span className="ml-2 font-mono text-xs text-body">
-                {String(activeCreator + 1).padStart(2, "0")} /{" "}
-                {String(data.creators.length).padStart(2, "0")}
-              </span>
-            </div>
-
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={prevCreator}
-                aria-label="Previous creator"
-                className="grid h-10 w-10 place-items-center rounded-full border border-line transition hover:border-primary hover:bg-primary hover:text-white"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                onClick={nextCreator}
-                aria-label="Next creator"
-                className="grid h-10 w-10 place-items-center rounded-full border border-line transition hover:border-primary hover:bg-primary hover:text-white"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  )}
+  {data.creators.length > 0 && <CreatorsCarousel creators={data.creators} />}
 </Section>
 
       {/* Why Choose PixelMart */}
@@ -641,7 +419,7 @@ const creator = data.creators[activeCreator];
       >
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {whyChoose.map((item, i) => (
-            <motion.div
+            <MotionDiv
               key={item.title}
               {...sectionAnim}
               transition={{ ...sectionAnim.transition, delay: i * 0.07 }}
@@ -653,164 +431,13 @@ const creator = data.creators[activeCreator];
                 <h3 className="mt-4 text-base font-bold text-ink">{item.title}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-body">{item.text}</p>
               </div>
-            </motion.div>
+            </MotionDiv>
           ))}
         </div>
       </Section>
 
       {/* Verified Buyer Reviews */}
-
-{totalReviews > 0 && activeReview && (
-  <section className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6">
-    {/* Section header */}
-    <div className="mb-6 flex flex-wrap items-center justify-between gap-5">
-      <div className="min-w-0">
-        <h2 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl md:text-4xl">
-          What Our{" "}
-          <span className="text-primary">Buyers Say</span>
-        </h2>
-
-        <p className="mt-2 text-sm text-body">
-          Real feedback from our verified buyers.
-        </p>
-      </div>
-
-      {/* Navigation */}
-      <div className="flex shrink-0 items-center gap-3 sm:gap-4">
-        <button
-          type="button"
-          onClick={prevReview}
-          disabled={totalReviews <= 1}
-          aria-label="Previous review"
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-primary text-primary transition hover:bg-primary hover:text-primary-foreground disabled:opacity-40 sm:h-11 sm:w-11"
-        >
-          <ArrowLeft size={19} />
-        </button>
-
-        <span className="whitespace-nowrap font-mono text-xs text-body sm:text-sm">
-          <span className="font-semibold text-primary">
-            {String(currentReview + 1).padStart(2, "0")}
-          </span>
-          {" / "}
-          {String(totalReviews).padStart(2, "0")}
-        </span>
-
-        <button
-          type="button"
-          onClick={nextReview}
-          disabled={totalReviews <= 1}
-          aria-label="Next review"
-          className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-primary-foreground transition hover:opacity-80 disabled:opacity-40 sm:h-11 sm:w-11"
-        >
-          <ArrowRight size={19} />
-        </button>
-      </div>
-    </div>
-
-    {/* Testimonial card */}
-    <div className="w-full overflow-hidden rounded-2xl border border-line bg-card">
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={activeReview.id}
-          initial={{ opacity: 0, x: 35 }}
-          animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: -35 }}
-          transition={{ duration: 0.3 }}
-          className="grid min-w-0 items-center gap-8 p-5 sm:p-6 md:p-8 lg:grid-cols-[1.2fr_1fr]"
-        >
-          {/* Left: Review content */}
-          <div className="flex min-w-0 flex-col justify-between">
-            <div className="min-w-0">
-              <Quote
-                size={42}
-                className="mb-4 fill-primary text-primary"
-              />
-
-              <p className="break-words text-base italic leading-relaxed text-ink md:text-lg">
-                “{activeReview.comment ||
-                  "Great product, fast delivery!"}”
-              </p>
-            </div>
-
-            {/* Buyer information and rating */}
-            <div className="mt-22 flex flex-wrap items-end justify-between gap-4">
-              <div className="min-w-0">
-                <h3 className="break-words font-semibold text-ink">
-                  {activeReview.buyerName || "Buyer"}
-                </h3>
-
-                <div className="mt-1 flex items-center gap-1.5 text-xs text-body">
-                  <BadgeCheck size={15} className="shrink-0 text-primary" />
-                  Verified Buyer
-                </div>
-              </div>
-
-              <div className="shrink-0">
-                <div className="flex gap-1">
-                  {Array.from({ length: 5 }).map((_, i) => (
-                    <Star
-                      key={i}
-                      size={18}
-                      className={
-                        i < activeReview.rating
-                          ? "fill-orange text-orange"
-                          : "text-line"
-                      }
-                    />
-                  ))}
-                </div>
-
-                <p className="mt-1 text-right text-xs text-body">
-                  {activeReview.rating.toFixed(1)} · Star Rating
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Right: Buyer images */}
-          <div className="flex min-w-0 items-end justify-center gap-3 sm:gap-4">
-            {/* Active buyer */}
-            <div className="flex h-48 w-36 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-line bg-canvas sm:h-60 sm:w-44 lg:h-64 lg:w-48">
-              {activeReview.buyerImage ? (
-                <img
-                  src={activeReview.buyerImage}
-                  alt={activeReview.buyerName || "Buyer"}
-                  loading="lazy"
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <User className="h-16 w-16 text-body" />
-              )}
-            </div>
-
-            {/* Next buyer preview */}
-            {totalReviews > 1 && upcomingReview && (
-              <button
-                type="button"
-                onClick={nextReview}
-                aria-label="Show next buyer review"
-                className="flex h-24 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-canvas transition hover:border-primary sm:h-32 sm:w-28"
-              >
-                {upcomingReview.buyerImage ? (
-                  <img
-                    src={upcomingReview.buyerImage}
-                    alt={upcomingReview.buyerName || "Next buyer"}
-                    loading="lazy"
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <User className="h-10 w-10 text-body" />
-                )}
-              </button>
-            )}
-          </div>
-        </motion.div>
-      </AnimatePresence>
-    </div>
-  </section>
-)}
-
-
+      <ReviewsCarousel reviews={data.reviews || []} />
 
       {/* Recently Added */}
       <Section
@@ -832,7 +459,7 @@ const creator = data.creators[activeCreator];
       >
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {howItWorks.map((s, i) => (
-            <motion.div
+            <MotionDiv
               key={s.step}
               {...sectionAnim}
               transition={{ ...sectionAnim.transition, delay: i * 0.07 }}
@@ -842,7 +469,7 @@ const creator = data.creators[activeCreator];
                 <h3 className="mt-3 text-xl font-bold text-ink">{s.title}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-body">{s.text}</p>
               </div>
-            </motion.div>
+            </MotionDiv>
           ))}
         </div>
       </Section>
@@ -850,7 +477,7 @@ const creator = data.creators[activeCreator];
       {/* Become a Seller CTA */}
       <section className="bg-primary px-5 py-16 sm:px-8">
         <div className="mx-auto flex max-w-7xl flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
-          <motion.div {...sectionAnim} className="max-w-2xl">
+          <MotionDiv {...sectionAnim} className="max-w-2xl">
             <h2 className="font-heading text-[clamp(1.75rem,3vw,2.25rem)] font-bold leading-tight text-primary-foreground">
               Publish Your Digital Products on PixelMart
             </h2>
@@ -858,7 +485,7 @@ const creator = data.creators[activeCreator];
               Apply to become a verified creator, upload templates or code packages with
               private file storage, and keep 90% of every sale.
             </p>
-          </motion.div>
+          </MotionDiv>
           <Link
             href="/become-a-seller"
             className="inline-flex h-11 shrink-0 items-center gap-2 rounded-md bg-card px-6 text-sm font-semibold text-primary transition hover:bg-canvas"

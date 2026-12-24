@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import LinkButton from "@/components/ui/link-button";
 import ConfirmModal from "@/components/ConfirmModal";
+import SafeImage from "@/components/safe-image";
 import { validateCoupon, type CouponResult } from "@/lib/coupon";
 import { discountedPrice } from "@/lib/utils";
 import type { Product } from "@/lib/types";
@@ -174,21 +175,19 @@ export default function CartPage() {
                           className="block w-full shrink-0 overflow-hidden rounded-md border border-line bg-canvas sm:w-28"
                           aria-label={p.name}
                         >
-                          <div className="aspect-[16/10] w-full">
-                            {p.thumbnail ? (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img
-                                src={p.thumbnail}
-                                alt={p.name}
-                                loading="lazy"
-                                decoding="async"
-                                className="h-full w-full object-cover"
-                              />
-                            ) : (
-                              <div className="grid h-full w-full place-items-center text-2xl font-bold text-primary/40">
-                                {p.name.charAt(0).toUpperCase()}
-                              </div>
-                            )}
+                          <div className="relative aspect-[16/10] w-full">
+                            <SafeImage
+                              src={p.thumbnail}
+                              alt={p.name}
+                              fill
+                              sizes="(max-width: 640px) 100vw, 112px"
+                              className="object-cover"
+                              fallback={
+                                <div className="grid h-full w-full place-items-center text-2xl font-bold text-primary/40">
+                                  {p.name.charAt(0).toUpperCase()}
+                                </div>
+                              }
+                            />
                           </div>
                         </Link>
 
