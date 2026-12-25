@@ -4,17 +4,17 @@
 // Server Component: the marketplace data is fetched on the server (revalidated
 // every minute) and only the interactive islands — search, carousels, product
 // cards and the motion wrappers — ship to the browser.
-import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Sparkles } from "lucide-react";
-import SearchBar from "@/components/search-bar";
-import ProductCard from "@/components/product-card";
-import SafeImage from "@/components/safe-image";
-import { ErrorRetry } from "@/components/status";
-import { MotionArticle, MotionDiv } from "@/components/framer";
-import CreatorsCarousel from "@/components/home/creators-carousel";
-import ReviewsCarousel from "@/components/home/reviews-carousel";
-import { serverGet } from "@/lib/server-api";
-import type { HomeData } from "@/lib/types";
+import Link from "next/link"
+import { ArrowRight, ArrowUpRight, Sparkles } from "lucide-react"
+import SearchBar from "@/components/search-bar"
+import ProductCard from "@/components/product-card"
+import SafeImage from "@/components/safe-image"
+import { ErrorRetry } from "@/components/status"
+import { MotionArticle, MotionDiv } from "@/components/framer"
+import CreatorsCarousel from "@/components/home/creators-carousel"
+import ReviewsCarousel from "@/components/home/reviews-carousel"
+import { serverGet } from "@/lib/server-api"
+import type { HomeData } from "@/lib/types"
 
 // "Why Choose PixelMart" — four promises straight from the design system.
 const whyChoose = [
@@ -38,7 +38,7 @@ const whyChoose = [
     title: "Transparent Specs",
     text: "Clear file types, exact archive sizes, compatibility tags, and verified buyer-only reviews.",
   },
-] as const;
+] as const
 
 const howItWorks = [
   {
@@ -56,17 +56,29 @@ const howItWorks = [
     title: "Instant Access",
     text: "Download your files anytime from your Buyer Dashboard and leave a verified review.",
   },
-];
+]
 
 const finderPrompts = [
   { label: '"Launching a B2B SaaS in Next.js"', query: "Next.js SaaS starter" },
   { label: '"Seed round deck & brand icons"', query: "pitch deck icons" },
-  { label: '"Design system handbook & tokens"', query: "design system handbook" },
-];
+  {
+    label: '"Design system handbook & tokens"',
+    query: "design system handbook",
+  },
+]
 
 // Small stroke icons for the "why choose" cards (kept dependency-free).
 function FeatureIcon({ name }: { name: string }) {
-  const common = { className: "h-6 w-6", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true }
+  const common = {
+    className: "h-6 w-6",
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.8,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+    "aria-hidden": true,
+  }
   if (name === "shield")
     return (
       <svg {...common}>
@@ -100,15 +112,15 @@ function FeatureIcon({ name }: { name: string }) {
 
 export default async function HomePage() {
   // Featured/trending/creators/reviews change slowly — refresh every minute.
-  let data: HomeData;
+  let data: HomeData
   try {
-    data = await serverGet<HomeData>("/api/home", { revalidate: 60 });
+    data = await serverGet<HomeData>("/api/home", { revalidate: 60 })
   } catch (err) {
     return (
       <div className="py-16">
         <ErrorRetry message={(err as Error).message} />
       </div>
-    );
+    )
   }
 
   const sectionAnim = {
@@ -119,209 +131,206 @@ export default async function HomePage() {
   }
 
   // Four asset-type tiles for the hero mosaic, driven by real products.
-  const mosaic = data.featured.slice(0, 4);
+  const mosaic = data.featured.slice(0, 4)
 
-  const galleryItems = mosaic.length
-    ? [...mosaic, ...mosaic, ...mosaic]
-    : [];
+  const galleryItems = mosaic.length ? [...mosaic, ...mosaic, ...mosaic] : []
 
   return (
     <div>
       {/* Hero — asymmetric showcase: copy + search on the left, 2x2 asset mosaic on the right */}
 
-{/* PixelMart Hero */}
-<section className="relative isolate min-h-[720px] overflow-hidden bg-shell px-5 pb-0 pt-16 text-ink transition-colors sm:px-8 sm:pt-20 lg:min-h-[780px]">
+      {/* PixelMart Hero */}
+      <section className="relative isolate min-h-[720px] overflow-hidden bg-shell px-5 pt-16 pb-0 text-ink transition-colors sm:px-8 sm:pt-20 lg:min-h-[780px]">
+        {/* Background glow */}
+        <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+          <div className="absolute top-[-250px] left-1/2 h-[550px] w-[800px] -translate-x-1/2 rounded-full bg-primary/10 blur-[130px]" />
+          <div className="absolute bottom-0 left-1/4 h-80 w-80 rounded-full bg-primary/5 blur-[100px]" />
+        </div>
 
-  {/* Background glow */}
-  <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-    <div className="absolute left-1/2 top-[-250px] h-[550px] w-[800px] -translate-x-1/2 rounded-full bg-primary/10 blur-[130px]" />
-    <div className="absolute bottom-0 left-1/4 h-80 w-80 rounded-full bg-primary/5 blur-[100px]" />
-  </div>
-
-  {/* Main content */}
-  <MotionDiv
-    initial={{ opacity: 0, y: 25 }}
-    animate={{ opacity: 1, y: 0 }}
-    transition={{ duration: 0.7 }}
-    className="relative z-20 mx-auto flex max-w-4xl flex-col items-center text-center"
-  >
-    {/* Announcement */}
-    <Link
-      href="/explore"
-      className="mb-7 inline-flex items-center gap-2 rounded-full border border-line bg-card px-4 py-2 text-xs font-medium text-body shadow-sm transition hover:border-primary/50"
-    >
-      <span className="h-2 w-2 rounded-full bg-primary" />
-      Discover resources made by independent creators
-      <ArrowUpRight className="h-3.5 w-3.5" />
-    </Link>
-
-    {/* Heading */}
-    <h1 className="max-w-4xl text-[clamp(2.8rem,7vw,5.5rem)] font-black leading-[0.98] tracking-[-0.055em] text-ink">
-      Everything you need
-      <span className="block">
-        to create{" "}
-        <span className="font-serif font-medium italic text-primary">
-          something great.
-        </span>
-      </span>
-    </h1>
-
-    <p className="mt-6 max-w-xl text-sm leading-7 text-body sm:text-base">
-      Discover premium digital assets, creative templates, UI kits,
-      graphics and resources to turn your ideas into reality.
-    </p>
-
-    {/* Search */}
-    <div className="mt-9 w-full max-w-[560px] rounded-2xl border border-line bg-card p-2 shadow-[0_15px_60px_rgba(0,0,0,0.08)] dark:shadow-[0_15px_60px_rgba(0,0,0,0.25)]">
-      <SearchBar />
-    </div>
-
-    {/* Popular searches */}
-    <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-      <span className="text-xs font-medium text-body">Popular:</span>
-      {["UI Kits", "Next.js", "Icon Packs", "Templates"].map((item) => (
-        <Link
-          key={item}
-          href={`/explore?search=${encodeURIComponent(item)}`}
-          className="text-xs font-medium text-body underline decoration-line underline-offset-4 transition hover:text-primary"
-        >
-          {item}
-        </Link>
-      ))}
-    </div>
-
-    {/* CTA */}
-    <div className="mt-7 flex flex-wrap justify-center gap-3">
-      <Link
-        href="/explore"
-        className="inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-6 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
-      >
-        Explore Marketplace
-        <ArrowUpRight className="h-4 w-4" />
-      </Link>
-
-      <Link
-        href="/become-a-seller"
-        className="inline-flex h-11 items-center gap-2 rounded-lg border border-line bg-card px-6 text-sm font-semibold text-ink transition hover:border-primary/50"
-      >
-        Become a Seller
-      </Link>
-    </div>
-  </MotionDiv>
-
-  {/* Product gallery background */}
-  <div className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-[330px] overflow-hidden sm:h-[370px]">
-
-    {/* Top fade: keeps the text readable */}
-    <div className="absolute inset-0 z-10 bg-gradient-to-b from-shell via-shell/50 to-transparent" />
-
-    {galleryItems.length > 0 ? (
-      <div className="flex flex-col gap-3 opacity-75 transition-opacity duration-500 hover:opacity-95">
-
-        {/* First gallery row */}
+        {/* Main content */}
         <MotionDiv
-          animate={{ x: ["0%", "-8%"] }}
-          transition={{
-            duration: 35,
-            repeat: Infinity,
-            repeatType: "reverse",
-            ease: "linear",
-          }}
-          className="flex w-max gap-3"
+          initial={{ opacity: 0, y: 25 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.7 }}
+          className="relative z-20 mx-auto flex max-w-4xl flex-col items-center text-center"
         >
-          {galleryItems.slice(0, mosaic.length * 2).map((p, index) => (
-            <Link
-              key={`top-${p.id}-${index}`}
-              href={`/products/${p.id}`}
-              className="pointer-events-auto group relative h-[180px] w-[240px] shrink-0 overflow-hidden rounded-xl border border-line bg-card sm:h-[205px] sm:w-[290px]"
-            >
-              {/* Above-the-fold hero image: preloaded (Next 16's `priority`) */}
-              <SafeImage
-                src={p.thumbnail}
-                alt={p.name}
-                fill
-                preload
-                sizes="(max-width: 640px) 240px, 290px"
-                className="object-cover opacity-80 transition duration-700 group-hover:scale-105 group-hover:opacity-100"
-                fallback={
-                  <div className="grid h-full w-full place-items-center bg-canvas text-4xl font-bold text-primary/50">
-                    {p.name.charAt(0).toUpperCase()}
-                  </div>
-                }
-              />
+          {/* Announcement */}
+          <Link
+            href="/explore"
+            className="mb-7 inline-flex items-center gap-2 rounded-full border border-line bg-card px-4 py-2 text-xs font-medium text-body shadow-sm transition hover:border-primary/50"
+          >
+            <span className="h-2 w-2 rounded-full bg-primary" />
+            Discover resources made by independent creators
+            <ArrowUpRight className="h-3.5 w-3.5" />
+          </Link>
 
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-4 pt-12">
-                <p className="truncate text-sm font-semibold text-white">
-                  {p.name}
-                </p>
-                <p className="mt-1 text-[10px] text-white/70">
-                  {p.category} · {p.fileType?.toUpperCase() || "ZIP"}
-                </p>
-              </div>
+          {/* Heading */}
+          <h1 className="max-w-4xl text-[clamp(2.8rem,7vw,5.5rem)] leading-[0.98] font-black tracking-[-0.055em] text-ink">
+            Everything you need
+            <span className="block">
+              to create{" "}
+              <span className="font-serif font-medium text-primary italic">
+                something great.
+              </span>
+            </span>
+          </h1>
+
+          <p className="mt-6 max-w-xl text-sm leading-7 text-body sm:text-base">
+            Discover premium digital assets, creative templates, UI kits,
+            graphics and resources to turn your ideas into reality.
+          </p>
+
+          {/* Search */}
+          <div className="mt-9 w-full max-w-[560px] rounded-2xl border border-line bg-card p-2 shadow-[0_15px_60px_rgba(0,0,0,0.08)] dark:shadow-[0_15px_60px_rgba(0,0,0,0.25)]">
+            <SearchBar />
+          </div>
+
+          {/* Popular searches */}
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+            <span className="text-xs font-medium text-body">Popular:</span>
+            {["UI Kits", "Next.js", "Icon Packs", "Templates"].map((item) => (
+              <Link
+                key={item}
+                href={`/explore?search=${encodeURIComponent(item)}`}
+                className="text-xs font-medium text-body underline decoration-line underline-offset-4 transition hover:text-primary"
+              >
+                {item}
+              </Link>
+            ))}
+          </div>
+
+          {/* CTA */}
+          <div className="mt-7 flex flex-wrap justify-center gap-3">
+            <Link
+              href="/explore"
+              className="inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-6 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
+            >
+              Explore Marketplace
+              <ArrowUpRight className="h-4 w-4" />
             </Link>
-          ))}
+
+            <Link
+              href="/become-a-seller"
+              className="inline-flex h-11 items-center gap-2 rounded-lg border border-line bg-card px-6 text-sm font-semibold text-ink transition hover:border-primary/50"
+            >
+              Become a Seller
+            </Link>
+          </div>
         </MotionDiv>
 
-        {/* Second gallery row */}
-        <MotionDiv
-          animate={{ x: ["-8%", "0%"] }}
-          transition={{
-            duration: 40,
-            repeat: Infinity,
-            repeatType: "reverse",
-            ease: "linear",
-          }}
-          className="flex w-max gap-3"
-        >
-          {galleryItems.slice(0, mosaic.length * 2).reverse().map((p, index) => (
-            <Link
-              key={`bottom-${p.id}-${index}`}
-              href={`/products/${p.id}`}
-              className="pointer-events-auto group relative h-[155px] w-[210px] shrink-0 overflow-hidden rounded-xl border border-line bg-card sm:h-[175px] sm:w-[260px]"
-            >
-              {/* Above-the-fold hero image: preloaded (Next 16's `priority`) */}
-              <SafeImage
-                src={p.thumbnail}
-                alt={p.name}
-                fill
-                preload
-                sizes="(max-width: 640px) 210px, 260px"
-                className="object-cover opacity-70 transition duration-700 group-hover:scale-105 group-hover:opacity-100"
-                fallback={
-                  <div className="grid h-full w-full place-items-center bg-canvas text-3xl font-bold text-primary/50">
-                    {p.name.charAt(0).toUpperCase()}
-                  </div>
-                }
-              />
+        {/* Product gallery background */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-[330px] overflow-hidden sm:h-[370px]">
+          {/* Top fade: keeps the text readable */}
+          <div className="absolute inset-0 z-10 bg-gradient-to-b from-shell via-shell/50 to-transparent" />
 
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-3 pt-10">
-                <p className="truncate text-xs font-semibold text-white">
-                  {p.name}
-                </p>
-                <p className="mt-1 text-[10px] text-white/70">
-                  {p.category}
-                </p>
-              </div>
-            </Link>
-          ))}
-        </MotionDiv>
-      </div>
-    ) : (
-      <div className="grid h-full grid-cols-4 gap-3 px-3 opacity-30">
-        {Array.from({ length: 8 }).map((_, i) => (
-          <div
-            key={i}
-            className="rounded-xl border border-line bg-card"
-          />
-        ))}
-      </div>
-    )}
-  </div>
+          {galleryItems.length > 0 ? (
+            <div className="flex flex-col gap-3 opacity-75 transition-opacity duration-500 hover:opacity-95">
+              {/* First gallery row */}
+              <MotionDiv
+                animate={{ x: ["0%", "-8%"] }}
+                transition={{
+                  duration: 35,
+                  repeat: Infinity,
+                  repeatType: "reverse",
+                  ease: "linear",
+                }}
+                className="flex w-max gap-3"
+              >
+                {galleryItems.slice(0, mosaic.length * 2).map((p, index) => (
+                  <Link
+                    key={`top-${p.id}-${index}`}
+                    href={`/products/${p.id}`}
+                    className="group pointer-events-auto relative h-[180px] w-[240px] shrink-0 overflow-hidden rounded-xl border border-line bg-card sm:h-[205px] sm:w-[290px]"
+                  >
+                    {/* Above-the-fold hero image: preloaded (Next 16's `priority`) */}
+                    <SafeImage
+                      src={p.thumbnail}
+                      alt={p.name}
+                      fill
+                      preload
+                      sizes="(max-width: 640px) 240px, 290px"
+                      className="object-cover opacity-80 transition duration-700 group-hover:scale-105 group-hover:opacity-100"
+                      fallback={
+                        <div className="grid h-full w-full place-items-center bg-canvas text-4xl font-bold text-primary/50">
+                          {p.name.charAt(0).toUpperCase()}
+                        </div>
+                      }
+                    />
 
-  {/* Bottom gallery fade */}
-  <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-12 bg-gradient-to-t from-shell to-transparent" />
-</section>
+                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-4 pt-12">
+                      <p className="truncate text-sm font-semibold text-white">
+                        {p.name}
+                      </p>
+                      <p className="mt-1 text-[10px] text-white/70">
+                        {p.category} · {p.fileType?.toUpperCase() || "ZIP"}
+                      </p>
+                    </div>
+                  </Link>
+                ))}
+              </MotionDiv>
 
+              {/* Second gallery row */}
+              <MotionDiv
+                animate={{ x: ["-8%", "0%"] }}
+                transition={{
+                  duration: 40,
+                  repeat: Infinity,
+                  repeatType: "reverse",
+                  ease: "linear",
+                }}
+                className="flex w-max gap-3"
+              >
+                {galleryItems
+                  .slice(0, mosaic.length * 2)
+                  .reverse()
+                  .map((p, index) => (
+                    <Link
+                      key={`bottom-${p.id}-${index}`}
+                      href={`/products/${p.id}`}
+                      className="group pointer-events-auto relative h-[155px] w-[210px] shrink-0 overflow-hidden rounded-xl border border-line bg-card sm:h-[175px] sm:w-[260px]"
+                    >
+                      {/* Above-the-fold hero image: preloaded (Next 16's `priority`) */}
+                      <SafeImage
+                        src={p.thumbnail}
+                        alt={p.name}
+                        fill
+                        preload
+                        sizes="(max-width: 640px) 210px, 260px"
+                        className="object-cover opacity-70 transition duration-700 group-hover:scale-105 group-hover:opacity-100"
+                        fallback={
+                          <div className="grid h-full w-full place-items-center bg-canvas text-3xl font-bold text-primary/50">
+                            {p.name.charAt(0).toUpperCase()}
+                          </div>
+                        }
+                      />
+
+                      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-3 pt-10">
+                        <p className="truncate text-xs font-semibold text-white">
+                          {p.name}
+                        </p>
+                        <p className="mt-1 text-[10px] text-white/70">
+                          {p.category}
+                        </p>
+                      </div>
+                    </Link>
+                  ))}
+              </MotionDiv>
+            </div>
+          ) : (
+            <div className="grid h-full grid-cols-4 gap-3 px-3 opacity-30">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <div
+                  key={i}
+                  className="rounded-xl border border-line bg-card"
+                />
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Bottom gallery fade */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-12 bg-gradient-to-t from-shell to-transparent" />
+      </section>
 
       {/* AI-Powered Product Discovery Strip */}
       <section className="border-b border-line bg-canvas px-5 py-6 sm:px-8">
@@ -333,7 +342,8 @@ export default async function HomePage() {
             <div>
               <h2 className="text-base font-bold text-ink">AI Asset Finder</h2>
               <p className="mt-1 text-sm text-body">
-                Describe your stack or goal to get tailored marketplace recommendations.
+                Describe your stack or goal to get tailored marketplace
+                recommendations.
               </p>
             </div>
           </div>
@@ -380,13 +390,17 @@ export default async function HomePage() {
             >
               <span
                 className={`grid h-10 w-10 shrink-0 place-items-center rounded-md font-mono text-sm font-bold ${
-                  i === 0 ? "bg-primary text-primary-foreground" : "bg-mint text-primary"
+                  i === 0
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-mint text-primary"
                 }`}
               >
                 #{i + 1}
               </span>
               <div className="min-w-0 flex-1">
-                <h3 className="truncate text-base font-bold text-ink">{p.name}</h3>
+                <h3 className="truncate text-base font-bold text-ink">
+                  {p.name}
+                </h3>
                 <p className="mt-0.5 font-mono text-xs text-body">
                   {p.totalSales || 0} sales · ${p.price.toFixed(2)}
                 </p>
@@ -404,12 +418,14 @@ export default async function HomePage() {
       </Section>
 
       {/* Featured Creators */}
-<Section
-  title="The People Behind The Pixels"
-  subtitle="Meet the independent creators shaping the future of digital design."
->
-  {data.creators.length > 0 && <CreatorsCarousel creators={data.creators} />}
-</Section>
+      <Section
+        title="The People Behind The Pixels"
+        subtitle="Meet the independent creators shaping the future of digital design."
+      >
+        {data.creators.length > 0 && (
+          <CreatorsCarousel creators={data.creators} />
+        )}
+      </Section>
 
       {/* Why Choose PixelMart */}
       <Section
@@ -428,8 +444,12 @@ export default async function HomePage() {
                 <span className="text-primary">
                   <FeatureIcon name={item.icon} />
                 </span>
-                <h3 className="mt-4 text-base font-bold text-ink">{item.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-body">{item.text}</p>
+                <h3 className="mt-4 text-base font-bold text-ink">
+                  {item.title}
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-body">
+                  {item.text}
+                </p>
               </div>
             </MotionDiv>
           ))}
@@ -465,9 +485,13 @@ export default async function HomePage() {
               transition={{ ...sectionAnim.transition, delay: i * 0.07 }}
             >
               <div className="h-full rounded-lg border border-line bg-card p-6">
-                <p className="font-mono text-sm font-bold text-primary">{s.step}</p>
+                <p className="font-mono text-sm font-bold text-primary">
+                  {s.step}
+                </p>
                 <h3 className="mt-3 text-xl font-bold text-ink">{s.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-body">{s.text}</p>
+                <p className="mt-2 text-sm leading-relaxed text-body">
+                  {s.text}
+                </p>
               </div>
             </MotionDiv>
           ))}
@@ -478,12 +502,12 @@ export default async function HomePage() {
       <section className="bg-primary px-5 py-16 sm:px-8">
         <div className="mx-auto flex max-w-7xl flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
           <MotionDiv {...sectionAnim} className="max-w-2xl">
-            <h2 className="font-heading text-[clamp(1.75rem,3vw,2.25rem)] font-bold leading-tight text-primary-foreground">
+            <h2 className="font-heading text-[clamp(1.75rem,3vw,2.25rem)] leading-tight font-bold text-primary-foreground">
               Publish Your Digital Products on PixelMart
             </h2>
             <p className="mt-4 text-base leading-relaxed text-aqua">
-              Apply to become a verified creator, upload templates or code packages with
-              private file storage, and keep 90% of every sale.
+              Apply to become a verified creator, upload templates or code
+              packages with private file storage, and keep 90% of every sale.
             </p>
           </MotionDiv>
           <Link
@@ -520,10 +544,12 @@ function Section({
       <div className="mx-auto max-w-7xl">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h2 className="font-heading text-[clamp(1.75rem,3vw,2.25rem)] font-bold leading-tight text-ink">
+            <h2 className="font-heading text-[clamp(1.75rem,3vw,2.25rem)] leading-tight font-bold text-ink">
               {title}
             </h2>
-            {subtitle && <p className="mt-2 max-w-2xl text-sm text-body">{subtitle}</p>}
+            {subtitle && (
+              <p className="mt-2 max-w-2xl text-sm text-body">{subtitle}</p>
+            )}
           </div>
           {action && (
             <Link
@@ -542,5 +568,7 @@ function Section({
 }
 
 function Grid({ children }: { children: React.ReactNode }) {
-  return <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{children}</div>
+  return (
+    <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{children}</div>
+  )
 }

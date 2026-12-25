@@ -31,9 +31,8 @@ export default function ReviewsCarousel({ reviews }: { reviews: Review[] }) {
       {/* Section header */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-5">
         <div className="min-w-0">
-          <h2 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl md:text-4xl">
-            What Our{" "}
-            <span className="text-primary">Buyers Say</span>
+          <h2 className="text-2xl tracking-tight sm:text-3xl md:text-4xl font-heading text-[clamp(1.75rem,3vw,2.25rem)] leading-tight font-bold text-ink">
+            What Our Buyers Say
           </h2>
 
           <p className="mt-2 text-sm text-body">
